@@ -1,4 +1,4 @@
-// "The Bridge That Fell for a Song": our original 67 s short in the flat-characters-in-a-3D-toon-world style.
+// "Karet Ban" (serial "Yang Diremehkan, Ternyata…" #3): Charles Goodyear, vulkanisasi 1839/1844.
 // One three.js world (world.ts) posed per frame from the story timeline (story.ts). Post chain (look-match pass):
 //   InkPass (world ink lines, own pass) -> lens blur pre + main (thin-lens DOF per shot from dofAt) ->
 //   [bloom (emissive only) + NEUTRAL tone mapping + colour grade] (one merged EffectPass), MSAA 4.
@@ -115,9 +115,9 @@ export const BridgeShort: React.FC = () => {
   if (!kit) return null;
   const flash = f >= FLASH_AT && f < FLASH_AT + 4 ? [1, 0.75, 0.45, 0.2][f - FLASH_AT] : 0;
   // kinetic word: one word at a time, white bold with a black outline, bottom-centre, timed to words.json.
-  // The year word renders as a big "1780" card (STUDY-KENTANG.md §6: the original shows 1708; we show 1780).
+  // The year words render as big year cards: "1839" (the stove accident) and "1844" (the patent).
   const w = wordAt(f / 30);
-  const year = w === "1780";
+  const year = w === "1839" || w === "1844";
   return (
     <AbsoluteFill style={{ background: "#cfe3f2" }}>
       {layersAt(f).map((l, i) => <ShotView key={i ? "over" : "base"} id={l.id} kit={kit} alpha={l.alpha} />)}

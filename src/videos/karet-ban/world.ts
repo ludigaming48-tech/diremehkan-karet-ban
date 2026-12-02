@@ -10,7 +10,7 @@ import { Pen, fxSign, fxApothecary } from "./toon";
 import { LIGHTS, LOOK, LightPreset } from "./lights";
 import { TONE, CHAR, LFB, twoTone, untone } from "./shade";
 import { NOINK } from "./ink";
-import { Pool, Actor, Fx, stage, snapFx, splashFx, creakFx, SIGN_AT, SU_SWING } from "./cast";
+import { Pool, Actor, Fx, stage, SIGN_AT, SU_SWING } from "./cast";
 import { FPS, D0, SHOTS, PARK, FIELD, GATE, ANCHOR, SNAP, camAt, bridgeState, deckY, dropW, shapeZ, snapEnd, front, BridgeState, V3, smooth, FOREGROUND, ShotDef } from "./story";
 
 // ---------------- assets ----------------
@@ -332,8 +332,8 @@ export class World {
     const parisTex = ctex("parisSign", 700, 300, (g) => {
       g.fillStyle = "#8a5a3a"; g.fillRect(0, 0, 700, 300);
       g.fillStyle = "#f6ecd2"; g.fillRect(14, 14, 672, 272);
-      g.fillStyle = "#2e2a36"; g.font = "bold 150px serif"; g.textAlign = "center"; g.textBaseline = "middle";
-      g.fillText("PARIS", 350, 158);
+      g.fillStyle = "#2e2a36"; g.font = "bold 100px serif"; g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillText("GOODYEAR", 350, 158);
     });
     const parisBoard = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.73),
       new THREE.MeshBasicMaterial({ map: parisTex, color: 0xe6e6e6 }));
@@ -360,6 +360,33 @@ export class World {
     // wooden cupboard in the square (the child's cookie jar sits on top, shot 8) — west edge of the street, under the apothecary sign
     const cup = new THREE.Mesh(boxGeo(V(-5.2, D0, 52.6), V(-4.0, D0 + 1.8, 53.1), 2), M.wood);
     cup.castShadow = true; cup.receiveShadow = true; R.add(cup);
+
+    // ---- Goodyear's workshop (karet-ban): stove, sulfur piles, raw rubber lumps, workbench, cart ----
+    // stove: black iron box + chimney pipe + glowing fire top (colour > 1 so the bloom pass catches it)
+    const Msulfur = lam("sulfur", () => ({ color: "#e8c832" }));
+    const Mrubber = lam("rubber", () => ({ color: "#2e2620" }));
+    const Mfire = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.1, 0.25) });
+    const stoveBody = new THREE.Mesh(boxGeo(V(2.6, D0, 52.0), V(3.8, D0 + 1.1, 53.0), 2), M.iron);
+    const stoveTop = new THREE.Mesh(boxGeo(V(2.75, D0 + 1.1, 52.15), V(3.65, D0 + 1.16, 52.85), 0), Mfire);
+    const stovePipe = new THREE.Mesh(boxGeo(V(3.1, D0 + 1.1, 52.4), V(3.3, D0 + 2.4, 52.6), 0), M.iron);
+    for (const m of [stoveBody, stoveTop, stovePipe]) { m.castShadow = true; m.receiveShadow = true; R.add(m); }
+    // sulfur piles (yellow) + raw rubber lumps (near-black): flattened spheres, deterministic spots
+    const lump = (x: number, z: number, r: number, mat: THREE.Material) => {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), mat);
+      m.position.set(x, D0 + r * 0.18, z); m.scale.y = 0.45; m.castShadow = true; m.receiveShadow = true; R.add(m);
+    };
+    lump(4.6, 51.0, 0.5, Msulfur); lump(4.95, 52.1, 0.38, Msulfur); lump(1.2, 53.6, 0.42, Msulfur);
+    lump(178, 68, 0.7, Mrubber); lump(182, 72, 0.6, Mrubber); lump(176.5, 66.5, 0.5, Mrubber);
+    lump(1.5, 53.8, 0.45, Mrubber); lump(5.2, 50.5, 0.4, Mrubber);
+    // melted glossy puddle under the grove trees (the hook: raw rubber melts in the heat)
+    const melt = new THREE.Mesh(new THREE.CircleGeometry(1.1, 28),
+      new THREE.MeshPhongMaterial({ color: "#241c14", shininess: 90, specular: "#8a7a68" }));
+    melt.rotation.x = -Math.PI / 2; melt.position.set(180, D0 + 0.02, 69); melt.receiveShadow = true; R.add(melt);
+    // workbench (market stall bench reads as a mixing bench) + cart (its wheel stands in for the tire, shot 9)
+    const bench = kitClone(kit, "stall-bench", 1.0);
+    if (bench) { bench.position.set(-3.5, D0, 51.5); bench.rotation.y = Math.PI; R.add(bench); }
+    const cart = kitClone(kit, "cart", 1.6);
+    if (cart) { cart.position.set(6.5, D0, 47.5); R.add(cart); }
 
     // water: its own mesh so the ripples can drift
     // river: depression-angle gradient + sparse marks (textures.md 5.2 #4), sun visibility captured for the bridge shadow
@@ -439,9 +466,9 @@ export class World {
       f.position.set(0, 20.75, zc); f.castShadow = true; f.frustumCulled = false;
       this.flags.push(f); R.add(f);
     }
-    // chimney smoke
+    // chimney smoke (karet-ban: the third source is the stove pipe)
     const smokeT = smokeTex();
-    for (const [top, n] of [[[-22, D0 + 30.6, -77], 7], [[-80, D0 + 24.6, 93], 6]] as const)
+    for (const [top, n] of [[[-22, D0 + 30.6, -77], 7], [[-80, D0 + 24.6, 93], 6], [[3.2, D0 + 2.5, 52.5], 5]] as const)
       for (let k = 0; k < n; k++) {
         const mat = new THREE.MeshLambertMaterial({ map: smokeT, transparent: true, depthWrite: false });
         const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
@@ -556,14 +583,7 @@ export class World {
     // ---- cast + effects ----
     const right = V(0, 0, 0).setFromMatrixColumn(cam.matrixWorld, 0);
     const st = stage(id, t, b, { pos: cam.position, right });
-    if (id === 8) {
-      snapFx(tau, BOLT, st); splashFx(tau, st);
-      if (tau > 33.1 && tau < SNAP) creakFx(t, [[BOLT[0] + 0.3, BOLT[1] + 0.14, BOLT[2] - 0.12], [BOLT[0] - 0.32, BOLT[1] + 0.08, BOLT[2] - 0.12]], st, 0.3);
-    }
-    if (id === 7 && t > 28.9) {
-      const F = front(tau);
-      creakFx(t, [3, 5.5, 8].map((dz) => [-2.7, chainY(F + dz, b) + 0.35, F + dz] as V3), st);
-    }
+    // (karet-ban: no bridge snap/splash/creak — the stove heat burst lives in cast.ts stage(), shot 5)
     this.frustum.setFromProjectionMatrix(this.m4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     const tint = s.light === "golden" ? "#ffcf9e" : "#ffffff";
     let ai = 0;

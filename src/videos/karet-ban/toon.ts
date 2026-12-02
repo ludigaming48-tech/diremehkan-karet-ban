@@ -57,6 +57,12 @@ export const PARENT: Outfit = { jacket: "#7b5ac9", pants: "#3b3f52", boots: "#5a
 /** Kentang Parmentier cast (STUDY-KENTANG.md §5): Parmentier white hair + glasses + blue coat + gold buttons;
  *  farmer red cap + brown coat; French guard blue coat + white cross-belt + shako; noblewoman blonde hair + dress. */
 export const PARMENTIER: Outfit = { jacket: "#2f5cb5", pants: "#3b3f52", boots: "#2e2a36", hat: "hair", hair: "#f2f0ea", buttons: "#e8c45a", glasses: true };
+/** Karet-ban Goodyear (STUDY.md §a): American inventor, 1839 — charcoal coat + white hair + glasses,
+ *  distinct from Parmentier's blue coat so the two serials never read as the same man. */
+export const GOODYEAR: Outfit = { jacket: "#3a3f4a", pants: "#33363e", boots: "#2e2a36", hat: "hair", hair: "#f2f0ea", buttons: "#e8c45a", glasses: true };
+/** Goodyear's wife (townsfolk dress variant, dark shawl) and workshop helper (brown coat, flat cap). */
+export const MRS_GOODYEAR: Outfit = { jacket: "#5d4a6a", pants: "#3b3f52", boots: "#4a3426", hat: "bonnet", dress: "#7a5a8a", skin: "#f5c9a0" };
+export const HELPER: Outfit = { jacket: "#6a4a2a", pants: "#4a3b2a", boots: "#4a3426", hat: "cap", cap: "#3a3f4a" };
 export const FARMER: Outfit = { jacket: "#8a5a34", pants: "#4a3b2a", boots: "#4a3426", hat: "cap", cap: "#c22e2e" };
 export const GUARD: Outfit = { jacket: "#2f4fa0", pants: "#2e3a55", boots: "#1d1b22", hat: "shako", belt: "#f1efe6", buttons: "#e8c45a", rifle: true };
 export const NOBLE: Outfit = { jacket: "#c25a7a", pants: "#3b3f52", boots: "#5a3b2a", hat: "hair", hair: "#f2d06a", dress: "#e8b4c8" };
@@ -977,4 +983,49 @@ export const fxApothecary = (p: Pen) => {
   p.poly([[240, 240], [460, 240], [450, 268], [250, 268]], "#f6ecd2", 8);
   p.stroke([[400, 250], [470, 150]], 22, "#f6ecd2");
   p.dot(478, 142, 16, "#f6ecd2");
+};
+
+/** ---- Karet-ban icons (Goodyear / vulkanisasi) ---- */
+/** a lump of raw rubber on a 300 x 300 canvas: dark glossy blob with a sticky drip (the "menyebalkan" hook).
+ *  Same silhouette family as fxPotato (the Kentang "emas" beat) so the kit stays coherent, but near-black
+ *  brown + gloss highlight instead of gold. */
+export const fxRubber = (p: Pen) => {
+  p.ell(150, 165, 95, 72, "#2e2620", 9);
+  p.ell(120, 140, 14, 9, "#1a140f", 0); p.ell(185, 185, 12, 8, "#1a140f", 0); p.ell(165, 130, 9, 6, "#1a140f", 0);
+  p.ell(118, 132, 16, 10, "#6a5a48", 0); // gloss highlight: wet, sticky surface
+  p.stroke([[205, 225], [212, 262]], 10, "#2e2620"); // sticky drip strand
+  p.dot(214, 272, 9, "#2e2620");
+};
+/** sulfur chunks on a 300 x 300 canvas: sharp yellow crystals (belerang — the yellow that changes everything) */
+export const fxSulfur = (p: Pen) => {
+  p.poly([[60, 240], [90, 130], [150, 100], [185, 165], [150, 250]], "#e8c832", 9);
+  p.poly([[170, 250], [210, 150], [250, 180], [240, 250]], "#d4b41e", 8);
+  p.poly([[95, 135], [130, 115], [150, 150], [115, 165]], "#f7e05a", 0);
+  p.dot(120, 210, 6, "#b89a12"); p.dot(200, 210, 6, "#b89a12");
+};
+/** stove flame on a 300 x 400 canvas; t in 0..1 flickers the flame height (the kompor that never melts the rubber) */
+export const fxFlame = (p: Pen, t: number) => {
+  const fl = 1 + 0.12 * Math.sin(t * 9);
+  p.ell(150, 300, 95 * fl, 110 * fl, "#e86a1e", 8);
+  p.ell(150, 315, 62 * fl, 82 * fl, "#f2a51e", 0);
+  p.ell(150, 330, 34 * fl, 52 * fl, "#ffe9a8", 0);
+};
+/** a bicycle wheel / tire on a 400 x 400 canvas: black tire ring, grey rim, spokes, hub.
+ *  It stands in for the pneumatic tire Goodyear did NOT invent (Dunlop 1888) — shot 9 pairs it with fxCross. */
+export const fxWheel = (p: Pen) => {
+  p.ell(200, 200, 175, 175, "#1d1b22", 10); // tire
+  p.ell(200, 200, 140, 140, "#f6f1e6", 8); // rim outer
+  p.ell(200, 200, 128, 128, "#8a8a8a", 0); // rim
+  for (let i = 0; i < 12; i++) {
+    const a = rad(i * 30);
+    p.stroke([[200 + 18 * Math.cos(a), 200 + 18 * Math.sin(a)], [200 + 122 * Math.cos(a), 200 + 122 * Math.sin(a)]], 5, "#5a5a5a");
+  }
+  p.ell(200, 200, 22, 22, "#3a3f4a", 8);
+};
+/** bold red X on a 400 x 400 canvas: "tidak pernah" — Goodyear did NOT invent the tire */
+export const fxCross = (p: Pen) => {
+  for (const [a, b] of [[[60, 60], [340, 340]], [[340, 60], [60, 340]]] as [[number, number], [number, number]][]) {
+    p.stroke([a, b], 46, "#ffffff");
+    p.stroke([a, b], 32, "#d42f2f");
+  }
 };

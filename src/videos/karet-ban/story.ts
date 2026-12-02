@@ -1,20 +1,26 @@
-// Timeline of the potato short (Kentang Parmentier): shots timed to audio/words.json (151 words, 62.48 s),
-// camera grammar from the bridge template: continuous slow push-ins; symmetric ease-in-out glides ~23 f;
+// Timeline of the karet-ban short (Goodyear / vulkanisasi): shots timed to audio/words.json (145 words, 64.03 s),
+// camera grammar from the Kentang v3 template: continuous slow push-ins; symmetric ease-in-out glides ~23 f;
 // big reframes are cuts; impacts are 7-frame kicks that flip sign every frame; no hand-held float.
-// Year shown on screen: 1780 (STUDY-KENTANG.md §6 — the original shows 1708, a render bug; we show 1780).
-// Places (bridge world coords, ground y = D0 = 6): town square around [0, D0, 44] (cobble quay + house fronts),
-// potato field east of town centred [180, D0, 70], gate + PARIS sign at [150, D0, 48].
+// Years shown on screen: 1839 (the stove accident) and 1844 (the patent) — big year cards (Bridge.tsx).
+// FACT CHECK (STUDY.md): Goodyear did NOT invent the tire — the pneumatic tire is Dunlop 1888. The script
+// corrects this in shot 9 ("Goodyear tidak pernah menciptakan ban"); no visual/kinetic text may claim otherwise.
+// Places (v3 world coords, ground y = D0 = 6): rubber grove east of town centred [180, D0, 70] (the FIELD),
+// workshop yard = town square around [0, D0, 44] (cobble quay + house fronts), stove at [3.2, D0, 52.5],
+// workbench at [-3.5, D0, 51.5], cart (wheel) at [6.5, D0, 47.5].
 export const FPS = 30;
-export const TOTAL = 1875; // ceil(62.484 * 30)
+export const TOTAL = 1921; // ceil(64.035 * 30)
 export const D0 = 6.0; // ground height (m)
 export const HALF = 27;
 export const FILES = [-1.65, -0.55, 0.55, 1.65];
 export const ROW_GAP = 1.3;
 export const COUNT = 74;
 export const PARK: V3 = [70, D0, -75];
-export const FIELD: V3 = [180, D0, 70]; // potato field centre
-export const GATE: V3 = [150, D0, 48]; // field gate + PARIS sign
-export const SQUARE: V3 = [0, D0, 44]; // town square
+export const FIELD: V3 = [180, D0, 70]; // rubber grove centre (reuses the Kentang field)
+export const GATE: V3 = [150, D0, 48]; // grove gate + GOODYEAR sign
+export const SQUARE: V3 = [0, D0, 44]; // workshop yard (town square)
+export const STOVE: V3 = [3.2, D0, 52.5]; // Goodyear's stove — the accident happens here
+export const BENCH: V3 = [-3.5, D0, 51.5]; // workbench where he mixes rubber + sulfur
+export const CART_POS: V3 = [6.5, D0, 47.5]; // cart whose wheel stands in for the (not yet invented) tire
 export type V3 = [number, number, number];
 
 export const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
@@ -29,11 +35,11 @@ const lin = (pts: [number, number][], x: number) => {
   return pts[pts.length - 1][1];
 };
 
-// ---------------- story physics (kept from the bridge template; potato uses no deck physics) ----------------
+// ---------------- story physics (kept from the Kentang template; karet-ban uses no deck physics) ----------------
 export const front = (tau: number) => 26 - 1.6 * (tau - 4.4);
 export const marchPhase = (tau: number) => ((tau % 1) + 1) % 1;
-export const SNAP = 55.66; // "dijarah!" — the field is found empty; also the impact kick time
-export const DROP0 = 36.35, DROP1 = 36.95;
+export const SNAP = 28.9; // "jatuh!" — the sulfur-mixed lump hits the hot stove; also the impact kick time
+export const DROP0 = 28.48, DROP1 = 29.16; // the lump falls (word "jatuh" 28.48-29.16 s)
 export const amp = (tau: number) =>
   lin([[14.85, 0], [17.8, 0.07], [21.4, 0.13], [27.4, 0.26], [33.0, 0.46], [SNAP, 0.55], [SNAP + 0.35, 0.0]], tau);
 export const stomp = (tau: number) => lin([[21.4, 1.0], [27.4, 1.35], [33, 1.5]], tau);
@@ -45,25 +51,25 @@ export const DROP_H = 6.6;
 export type BridgeState = { bounce: number; drop: number; snap: number; collapsed: boolean };
 export const deckY = (z: number, b: BridgeState) => D0 + b.bounce * shapeZ(z) - b.drop * DROP_H * dropW(z);
 
-// ---------------- shots (frames from words.json; see STUDY-KENTANG.md §4) ----------------
+// ---------------- shots (frames from words.json; see research/03-karet-ban/script.txt) ----------------
 export type Light = "day" | "golden" | "night";
 export type Crowd = "field" | "square" | "garden" | "nightfield" | "none";
 export type ShotDef = { id: number; a: number; b: number; light: Light; crowd: Crowd; tau: (t: number) => number; towns?: boolean };
 export const SHOTS: ShotDef[] = [
-  { id: 1, a: 0, b: 188, light: "golden", crowd: "field", tau: (t) => t }, // HOOK: dusk field, farmer + Parmentier
-  { id: 2, a: 188, b: 418, light: "day", crowd: "square", tau: (t) => t, towns: true }, // 1780-an: flash -> square, Parmentier lifts potato
-  { id: 3, a: 418, b: 615, light: "day", crowd: "square", tau: (t) => t, towns: true }, // PENOLAKAN: folded arms, pig, green face, thrown potato
-  { id: 4, a: 615, b: 740, light: "golden", crowd: "garden", tau: (t) => t }, // BANGSAWAN: golden garden feast, flower in hair
-  { id: 5, a: 740, b: 788, light: "day", crowd: "square", tau: (t) => t }, // IDE LICIK: Parmentier chin + spark + sly smile
-  { id: 6, a: 788, b: 1052, light: "day", crowd: "field", tau: (t) => t }, // LADANG: rows grow, guards march in, stomp "ketat", gold "emas"
-  { id: 7, a: 1052, b: 1226, light: "day", crowd: "field", tau: (t) => t }, // BERBISIK: 3 CUs — coin "mahal", lick "enak", crown "raja"
-  { id: 8, a: 1226, b: 1601, light: "night", crowd: "nightfield", tau: (t) => t }, // MALAM: guards yawn + leave, kid + cookie jar, sneaking/digging/sacks
-  { id: 9, a: 1601, b: 1736, light: "day", crowd: "field", tau: (t) => t }, // PAGI: crane up over empty holed field, guard panics
-  { id: 10, a: 1736, b: TOTAL, light: "day", crowd: "field", tau: (t) => t }, // TWIST: music stops, gardens sprout across the village
+  { id: 1, a: 0, b: 248, light: "golden", crowd: "field", tau: (t) => t }, // HOOK: golden grove — sticky sap, "barang yang menyebalkan"
+  { id: 2, a: 248, b: 333, light: "day", crowd: "square", tau: (t) => t }, // DINGIN: stiff cracked rubber in Goodyear's hands
+  { id: 3, a: 333, b: 607, light: "day", crowd: "square", tau: (t) => t, towns: true }, // 5 TAHUN: mixing at the bench, bankrupt, poor family
+  { id: 4, a: 607, b: 752, light: "golden", crowd: "square", tau: (t) => t }, // 1839: flash -> stove, the accident ("kecelakaan")
+  { id: 5, a: 752, b: 914, light: "golden", crowd: "square", tau: (t) => t }, // JATUH: sulfur rubber drops onto the hot stove
+  { id: 6, a: 914, b: 1068, light: "day", crowd: "square", tau: (t) => t }, // TERNYATA TIDAK: he expected melt — it didn't
+  { id: 7, a: 1068, b: 1229, light: "day", crowd: "square", tau: (t) => t }, // LENTUR: hardens, stays flexible, not sticky, no cracks
+  { id: 8, a: 1229, b: 1478, light: "day", crowd: "square", tau: (t) => t }, // VULKANISASI + 1844: patent, triumph
+  { id: 9, a: 1478, b: 1800, light: "day", crowd: "square", tau: (t) => t }, // KOREKSI: he NEVER invented the tire (Dunlop 1888) — wheel + red X
+  { id: 10, a: 1800, b: TOTAL, light: "golden", crowd: "field", tau: (t) => t }, // TWIST: high wide over grove + yard, "fondasi roda dunia"
 ];
-/** crossfades (frames) at place/time changes; a white 4-frame flash at the start of shot 2 (the 1780 card) */
-export const XFADE: Record<number, number> = { 2: 8, 4: 8, 6: 8, 8: 8, 9: 8, 10: 8 };
-export const FLASH_AT = 188;
+/** crossfades (frames) at place/time changes; a white 4-frame flash at the start of shot 4 (the 1839 card) */
+export const XFADE: Record<number, number> = { 2: 8, 4: 8, 10: 8 };
+export const FLASH_AT = 607;
 
 export const shotAt = (f: number) => SHOTS.find((s) => f >= s.a && f < s.b) ?? SHOTS[SHOTS.length - 1];
 /** layers to draw at frame f: base shot, plus the next shot fading in during a crossfade */
@@ -75,7 +81,7 @@ export const layersAt = (f: number): { id: number; alpha: number }[] => {
   return [{ id: shotAt(f).id, alpha: 1 }];
 };
 
-/** potato world is static: no deck bounce, no collapse, no snap */
+/** karet-ban world is static: no deck bounce, no collapse, no snap */
 export const bridgeState = (id: number, t: number): BridgeState => ({ bounce: 0, drop: 0, snap: 0, collapsed: false });
 
 // ---------------- camera ----------------
@@ -116,7 +122,7 @@ const zoom = (pos: V3, look: V3, fov: number, k: number, rest: Partial<Cam> = {}
 /** a roll-only move on top of an existing framing */
 const rolled = (s: (f: number) => Shot, roll: number) => (f: number): Shot => ({ ...s(f), roll });
 
-// near-left anchorage where the bolt lives (kept for world.ts; inert in the potato world)
+// near-left anchorage where the bolt lives (kept for world.ts; inert in the karet-ban world)
 export const ANCHOR: V3 = [-2.7, D0 + 0.62, -37];
 export const snapEnd = (snap: number): V3 => {
   const u = easeOut(snap);
@@ -124,40 +130,36 @@ export const snapEnd = (snap: number): V3 => {
 };
 
 // ---- framings (f -> camera); each pushes in from the frame its key starts ----
-// shot 1 (hook, golden field): wide of Parmentier + farmer among the rows -> MS of the two
+// shot 1 (hook, golden grove): wide of Goodyear + worker among the rubber trees -> MS of the two
 const S1a = (f: number) => dolly([173, D0 + 2.4, 59], [180, D0 + 1.6, 70], pushK(f, 0, 0.0025), { fov: 44 });
 const S1b = (f: number) => dolly([177.2, D0 + 1.7, 63.5], [180, D0 + 1.5, 70], pushK(f, 40, 0.002), { fov: 40, roll: -0.03 });
-// shot 2 (1780 square): high crane down the main street (looking +z, away from the river/bridge) -> street level,
-// Parmentier lifts a potato on "misi" (f ~330). Square action sits on the street, z 49-52.
-const S2a = (f: number) => zoom([0, D0 + 9, 36], [-1, D0 + 2, 54], 50, pushK(f, 188, 0.002));
-const S2b = (f: number) => zoom([0, D0 + 5.5, 45], [-1, D0 + 1.5, 51], 40, pushK(f, 262, 0.002));
-const S2c = (f: number) => dolly([0.5, D0 + 3.5, 43], [-1.5, D0 + 1.9, 52], pushK(f, 335, 0.002, 0.006, 30), { fov: 42 });
-// shot 3 (rejection): villagers MS -> pig low -> worried villager CU (green face, hand on belly)
-const S3a = (f: number) => dolly([-4.5, D0 + 1.7, 46], [-1.5, D0 + 1.4, 51], pushK(f, 418, 0.0025), { fov: 40 });
-const S3b = (f: number) => dolly([0, D0 + 1.4, 44.5], [-1.5, D0 + 0.5, 50], pushK(f, 480, 0.002), { fov: 42 });
-const S3c = (f: number) => dolly([-0.9, D0 + 1.78, 47.5], [-1.5, D0 + 1.7, 50.3], pushK(f, 540, 0.0025), { fov: 34 });
-// shot 4 (golden garden): feast wide (hedges + flowers in frame) -> noblewoman CU (flower to hair on "rambut", f ~723)
-const S4a = (f: number) => dolly([153, D0 + 2.2, 48], [160, D0 + 1.5, 56], pushK(f, 615, 0.002), { fov: 44 });
-const S4b = (f: number) => dolly([158.2, D0 + 1.6, 53], [160.5, D0 + 1.6, 56], pushK(f, 680, 0.002, 0.005, 30), { fov: 36 });
-// shot 5 (idea): Parmentier CU, punch push on "licik" (f ~778)
-const S5a = (f: number) => dolly([-0.7, D0 + 1.9, 46], [-1.5, D0 + 1.7, 49.5], pushK(f, 740, 0.002, 0.006, 35), { fov: 36 });
-// shot 6 (field day): wide rows -> guards march in -> golden potato CU on "emas" (f ~1032)
-const S6a = (f: number) => dolly([167, D0 + 6, 52], [182, D0 + 1, 72], pushK(f, 788, 0.002), { fov: 44 });
-const S6b = (f: number) => dolly([172, D0 + 1.8, 62], [180, D0 + 1.3, 70], pushK(f, 880, 0.002), { fov: 40 });
-const S6c = (f: number) => dolly([172, D0 + 2.5, 58], [180, D0 + 1.2, 67], pushK(f, 990, 0.0025), { fov: 40, roll: 0.03 });
-// shot 7 (whispers): three CUs, cuts on "mahal" (f 1141) and "raja" (f 1184)
-const S7a = (f: number) => dolly([176.5, D0 + 1.75, 66.5], [178.5, D0 + 1.7, 69.5], pushK(f, 1052, 0.0025), { fov: 34 });
-const S7b = (f: number) => dolly([179.5, D0 + 1.75, 67.5], [181.5, D0 + 1.7, 70.5], pushK(f, 1141, 0.0025), { fov: 34 });
-const S7c = (f: number) => dolly([182.5, D0 + 1.75, 66.5], [184.5, D0 + 1.7, 69.5], pushK(f, 1184, 0.0025), { fov: 34, roll: -0.03 });
-// shot 8 (night): field wide (guards yawn + leave) -> child insert at the square cupboard -> sneaking in the field
-const S8a = (f: number) => dolly([172, D0 + 2.5, 52], [180, D0 + 1.2, 64], pushK(f, 1226, 0.002), { fov: 44 });
-const S8b = (f: number) => dolly([-4.6, D0 + 1.3, 47.5], [-4.6, D0 + 1.1, 52.5], pushK(f, 1330, 0.002), { fov: 38 });
-const S8c = (f: number) => dolly([170, D0 + 2.2, 58], [164, D0 + 1.2, 66], pushK(f, 1420, 0.002), { fov: 42 });
-// shot 9 (morning): crane-up wide over the empty holed field -> guard panic CU at the gate (sign seen edge-on from the east)
-const S9a = (f: number) => dolly([172, D0 + 6, 50], [184, D0 + 3, 76], pushK(f, 1601, 0.002), { fov: 48 });
-const S9b = (f: number) => dolly([157, D0 + 1.8, 45.5], [152.5, D0 + 1.6, 47.5], pushK(f, 1670, 0.0025), { fov: 34 });
-// shot 10 (twist): high wide over field + town, gardens sprouting
-const S10a = (f: number) => dolly([164, D0 + 12, 44], [185, D0 + 1, 75], pushK(f, 1736, 0.0016), { fov: 44 });
+// shot 2 (cold yard): high crane down the street -> street level, Goodyear holds the stiff rubber;
+// cut to CU on "dingin" (f 277)
+const S2a = (f: number) => zoom([0, D0 + 9, 36], [-1, D0 + 2, 54], 50, pushK(f, 248, 0.002));
+const S2b = (f: number) => dolly([-0.5, D0 + 2.0, 46.5], [-1.5, D0 + 1.7, 50], pushK(f, 277, 0.0025), { fov: 36 });
+// shot 3 (5 years at the bench): workbench wide -> family CU on "bangkrut" (f 545)
+const S3a = (f: number) => dolly([-6.5, D0 + 2.2, 46], [-3.5, D0 + 1.5, 51.5], pushK(f, 333, 0.002), { fov: 42 });
+const S3b = (f: number) => dolly([-4.5, D0 + 1.9, 47.5], [-2.5, D0 + 1.6, 51.5], pushK(f, 440, 0.002), { fov: 38 });
+const S3c = (f: number) => dolly([-2.5, D0 + 1.8, 48.5], [-1, D0 + 1.6, 51.5], pushK(f, 545, 0.0025), { fov: 34 });
+// shot 4 (1839, stove): stove wide -> CU on the stove ("kecelakaan", f 690)
+const S4a = (f: number) => dolly([0, D0 + 3, 45], [3.2, D0 + 1.5, 52.5], pushK(f, 607, 0.002), { fov: 44 });
+const S4b = (f: number) => dolly([2, D0 + 1.8, 48.5], [3.2, D0 + 1.2, 52.5], pushK(f, 690, 0.002, 0.005, 30), { fov: 36 });
+// shot 5 (the drop): CU stove top -> tighter cut as the lump falls (f 850, "jatuh" 854)
+const S5a = (f: number) => dolly([2.5, D0 + 2.2, 49], [3.2, D0 + 1.4, 52.5], pushK(f, 752, 0.002), { fov: 38 });
+const S5b = (f: number) => dolly([2.7, D0 + 1.9, 50], [3.2, D0 + 1.25, 52.5], pushK(f, 850, 0.0025), { fov: 34 });
+// shot 6 (ternyata tidak): Goodyear CU, punch push on "Ternyata" (f 1030)
+const S6a = (f: number) => dolly([1.5, D0 + 1.9, 48], [2.2, D0 + 1.7, 51], pushK(f, 914, 0.002, 0.006, 35), { fov: 36 });
+// shot 7 (lentur): MS Goodyear stretching the rubber -> CU hands on "lentur" (f 1130)
+const S7a = (f: number) => dolly([1.5, D0 + 1.9, 48], [2.2, D0 + 1.6, 51], pushK(f, 1068, 0.002), { fov: 40 });
+const S7b = (f: number) => dolly([2.6, D0 + 1.7, 50], [2.8, D0 + 1.5, 52], pushK(f, 1130, 0.0025), { fov: 34 });
+// shot 8 (vulkanisasi + 1844): yard wide -> triumph CU on "Vulkanisasi" (f 1371)
+const S8a = (f: number) => dolly([0, D0 + 6, 38], [0, D0 + 2, 52], pushK(f, 1229, 0.002), { fov: 44 });
+const S8b = (f: number) => dolly([1, D0 + 2.2, 47], [2, D0 + 1.8, 51], pushK(f, 1371, 0.002, 0.005, 30), { fov: 36 });
+// shot 9 (correction): MS Goodyear + cart wheel -> CU wheel on "ban angin" (f 1561)
+const S9a = (f: number) => dolly([1, D0 + 2, 43], [4, D0 + 1.6, 48], pushK(f, 1478, 0.002), { fov: 42 });
+const S9b = (f: number) => dolly([4.5, D0 + 1.5, 44.5], [6, D0 + 1.2, 48], pushK(f, 1561, 0.0025), { fov: 34 });
+// shot 10 (twist): high wide from town toward the grove, gardens/trees + yard
+const S10a = (f: number) => dolly([150, D0 + 12, 40], [180, D0 + 1, 70], pushK(f, 1800, 0.0016), { fov: 44 });
 
 const CAMS: Record<number, Key[]> = {
   1: [
@@ -165,44 +167,40 @@ const CAMS: Record<number, Key[]> = {
     { f: 40, dur: 30, s: S1b },
   ],
   2: [
-    { f: 188, s: S2a },
-    { f: 262, dur: 18, s: S2b },
-    { f: 335, dur: 20, s: S2c },
+    { f: 248, s: S2a },
+    { f: 277, cut: true, s: S2b }, // cut on "dingin"
   ],
   3: [
-    { f: 418, s: S3a },
-    { f: 480, cut: true, s: S3b }, // cut on "babi"
-    { f: 540, cut: true, s: S3c }, // cut on "sakit"
+    { f: 333, s: S3a },
+    { f: 440, dur: 24, s: S3b },
+    { f: 545, cut: true, s: S3c }, // cut on "bangkrut"
   ],
   4: [
-    { f: 615, s: S4a },
-    { f: 680, dur: 24, s: S4b },
+    { f: 607, s: S4a },
+    { f: 690, dur: 24, s: S4b },
   ],
-  5: [{ f: 740, s: S5a }],
-  6: [
-    { f: 788, s: S6a },
-    { f: 880, cut: true, s: S6b }, // cut on "tentara"
-    { f: 990, cut: true, s: S6c }, // cut on "ketat"
+  5: [
+    { f: 752, s: S5a },
+    { f: 850, cut: true, s: S5b }, // cut as the lump falls ("jatuh" f 854)
   ],
+  6: [{ f: 914, s: S6a }],
   7: [
-    { f: 1052, s: S7a },
-    { f: 1141, cut: true, s: S7b }, // cut on "mahal"
-    { f: 1184, cut: true, s: S7c }, // cut on "raja"
+    { f: 1068, s: S7a },
+    { f: 1130, cut: true, s: S7b }, // cut on "lentur"
   ],
   8: [
-    { f: 1226, s: S8a },
-    { f: 1330, cut: true, s: S8b }, // cut to the child + cookie jar
-    { f: 1420, cut: true, s: S8c }, // cut back to the field: sneaking
+    { f: 1229, s: S8a },
+    { f: 1371, cut: true, s: S8b }, // cut on "Vulkanisasi"
   ],
   9: [
-    { f: 1601, s: S9a },
-    { f: 1670, cut: true, s: S9b }, // cut on "panik"
+    { f: 1478, s: S9a },
+    { f: 1561, cut: true, s: S9b }, // cut on "ban angin"
   ],
-  10: [{ f: 1736, s: S10a }],
+  10: [{ f: 1800, s: S10a }],
 };
 
 // impact kicks: the image offset flips sign every frame, decays to 0 in 7 f; they start on the first frame
-// at/after the event. One kick: "dijarah!" (55.66 s, f 1670) — the camera shakes as the guard reports.
+// at/after the event. One kick: the lump hits the hot stove (28.9 s, f 867).
 const KICKS: [number, number][] = [[SNAP, 1.2]];
 export const kickAt = (t: number) => {
   let a = 0;
@@ -231,28 +229,25 @@ export const keyEnd = (id: number, f: number) => {
 export type Dof = { f: number; dur?: number; cInf: number; focus?: (f: number) => V3 };
 const eyesAt = (x: number, z: number) => (f: number): V3 => [x, D0 + 1.6, z];
 export const DOF: Dof[] = [
-  { f: 0, cInf: 12, focus: eyesAt(180, 70) }, // hook MS: the two men sharp, field soft
+  { f: 0, cInf: 12, focus: eyesAt(180, 70) }, // hook MS: the two men sharp, grove soft
   { f: 40, dur: 30, cInf: 14, focus: eyesAt(180, 70) },
-  { f: 188, cInf: 0 }, // square aerial (establishing)
-  { f: 335, dur: 20, cInf: 10, focus: eyesAt(-1.5, 50) }, // Parmentier lifts the potato
-  { f: 418, cInf: 0 }, // villagers wide
-  { f: 480, cInf: 12, focus: () => [-1.5, D0 + 0.5, 50] }, // pig low
-  { f: 540, cInf: 14, focus: eyesAt(-1.5, 50.3) }, // worried villager CU
-  { f: 615, cInf: 0 }, // garden wide
-  { f: 680, dur: 24, cInf: 12, focus: eyesAt(160.5, 56) }, // noblewoman CU
-  { f: 740, cInf: 14, focus: eyesAt(-1.5, 49.5) }, // idea CU
-  { f: 788, cInf: 0 }, // field wide
-  { f: 880, cInf: 10, focus: eyesAt(180, 70) }, // guards march in
-  { f: 990, cInf: 12, focus: () => [181, D0 + 1.0, 71] }, // golden potato
-  { f: 1052, cInf: 14, focus: eyesAt(178.5, 69.5) }, // whisper CU 1
-  { f: 1141, cInf: 14, focus: eyesAt(181.5, 70.5) }, // whisper CU 2
-  { f: 1184, cInf: 14, focus: eyesAt(184.5, 69.5) }, // whisper CU 3
-  { f: 1226, cInf: 0 }, // night field wide
-  { f: 1330, cInf: 12, focus: eyesAt(-4.6, 52.2) }, // child CU
-  { f: 1420, cInf: 10, focus: eyesAt(181, 70) }, // sneaking
-  { f: 1601, cInf: 0 }, // morning crane wide
-  { f: 1670, cInf: 14, focus: eyesAt(150, 47.5) }, // guard panic CU
-  { f: 1736, cInf: 0 }, // twist wide
+  { f: 248, cInf: 0 }, // yard aerial (establishing)
+  { f: 277, cInf: 14, focus: eyesAt(-1.5, 50) }, // cold CU: Goodyear + stiff rubber
+  { f: 333, cInf: 0 }, // workbench wide
+  { f: 440, dur: 24, cInf: 10, focus: eyesAt(-2.5, 51.5) }, // mixing
+  { f: 545, cInf: 14, focus: eyesAt(-1, 51.5) }, // family CU on "bangkrut"
+  { f: 607, cInf: 0 }, // stove wide
+  { f: 690, dur: 24, cInf: 12, focus: () => [3.2, D0 + 1.2, 52.5] }, // stove CU
+  { f: 752, cInf: 12, focus: () => [3.2, D0 + 1.3, 52.5] }, // drop CU
+  { f: 850, cInf: 14, focus: () => [3.2, D0 + 1.2, 52.5] },
+  { f: 914, cInf: 14, focus: eyesAt(2.2, 51) }, // "ternyata tidak" CU
+  { f: 1068, cInf: 10, focus: eyesAt(2.2, 51) }, // stretching MS
+  { f: 1130, cInf: 14, focus: () => [2.8, D0 + 1.4, 52] }, // hands CU
+  { f: 1229, cInf: 0 }, // triumph wide
+  { f: 1371, cInf: 12, focus: eyesAt(2, 51) }, // Goodyear lifts the rubber
+  { f: 1478, cInf: 10, focus: eyesAt(4, 48) }, // Goodyear + cart wheel MS
+  { f: 1561, cInf: 12, focus: () => [6, D0 + 1.0, 48] }, // wheel CU
+  { f: 1800, cInf: 0 }, // twist wide
 ];
 export const dofAt = (f: number) => {
   let i = 0; while (i + 1 < DOF.length && f >= DOF[i + 1].f) i++;
@@ -266,6 +261,6 @@ export const focusAt = (id: number, f: number): V3 => {
   return d.focus ? d.focus(f) : camAt(id, f).look;
 };
 
-/** near framing objects: none in v1 (field/square framings are kept clear of the lens) */
+/** near framing objects: none in v1 (grove/yard framings are kept clear of the lens) */
 export type Fg = { a: number; b: number; kit: string; pos: V3; s?: number; yaw?: number };
 export const FOREGROUND: Fg[] = [];

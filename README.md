@@ -1,6 +1,6 @@
 # karet-ban — serial "Yang Diremehkan, Ternyata…"
 
-Komposisi: `KaretBanShort` (Remotion 4 + Three.js, 1080×1920, 30 fps, 1875 frame = 62.500 dtk).
+Komposisi: `KaretBanShort` (Remotion 4 + Three.js, 1080×1920, 30 fps, 1921 frame = 64.035 dtk).
 Dibuat dari template Kentang v3 (`../template/`, lihat `../SETUP.md`).
 
 - Dunia 3D: `src/videos/karet-ban/` (world/paint/build/cast/lights/grade/story/words/Bridge).
