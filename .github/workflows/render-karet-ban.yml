@@ -31,12 +31,13 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "test = 30 frame pertama saja (validasi pipeline); full = 10 rentang paralel, 1742 frame"
+        description: "test = 30 frame pertama saja (validasi pipeline); stills = 8 frame gate v2 (cek visual sebelum full); full = 10 rentang paralel, 1742 frame"
         required: true
         default: test
         type: choice
         options:
           - test
+          - stills
           - full
 
 permissions:
@@ -76,6 +77,67 @@ jobs:
         with:
           name: karet-ban-test
           path: out/demo/frames-karet-ban-test
+          retention-days: 5
+
+  # ---- Mode stills (v2 visual gate): 8 frame gate tersebar di semua shot, 3 frame tiap titik ----
+  #   hook f60 (shot 1) | 1839 f240 (shot 1) | jalanan f450 (shot 3) | bangkrut f600 (shot 3) |
+  #   reveal f1155 (shot 7) | twist f1320/1380/1440 (shot 9) | akhir f1700 (shot 10)
+  #   Satu artifact gabungan `karet-ban-stills` (8 subdir), retention 5 hari. Dipakai untuk
+  #   memeriksa palet/densitas/tekstur/kedalaman SEBELUM full run 1742 frame.
+  stills:
+    if: inputs.mode == 'stills'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: "hook60"
+            range: "60-62"
+          - name: "s1-240"
+            range: "240-242"
+          - name: "street450"
+            range: "450-452"
+          - name: "bangkrut600"
+            range: "600-602"
+          - name: "reveal1155"
+            range: "1155-1157"
+          - name: "twist1320"
+            range: "1320-1322"
+          - name: "twist1380"
+            range: "1380-1382"
+          - name: "twist1440"
+            range: "1440-1442"
+          - name: "ending1700"
+            range: "1700-1702"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install headless-Chrome deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 libpango-1.0-0 libcairo2 ffmpeg python3
+      - name: npm ci
+        run: npm ci --no-audit --no-fund
+      - name: Locate chrome-headless-shell
+        run: |
+          CHROME=$(find node_modules/.remotion/chrome-headless-shell -name chrome-headless-shell -type f 2>/dev/null | head -1)
+          if [ -z "$CHROME" ]; then npx remotion browser ensure; CHROME=$(find node_modules/.remotion/chrome-headless-shell -name chrome-headless-shell -type f 2>/dev/null | head -1); fi
+          echo "CHROME_EXECUTABLE=$CHROME" >> "$GITHUB_ENV"
+          test -x "$CHROME" && echo "chrome OK: $CHROME" || (echo "chrome NOT FOUND"; exit 1)
+      - name: Render stills ${{ matrix.name }} (${{ matrix.range }})
+        env:
+          REMOTION_TMP: ${{ github.workspace }}/remotion-tmp
+        run: node scripts/karet-ban-render-cpu.mjs KaretBanShort out/demo/frames-karet-ban-still-${{ matrix.name }} "${{ matrix.range }}" '{}'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: karet-ban-stills
+          path: out/demo/frames-karet-ban-still-${{ matrix.name }}
           retention-days: 5
 
   # ---- Mode full: 10 job paralel, 1742 frame (satu per rentang) ----
