@@ -125,9 +125,9 @@ export const BridgeShort: React.FC = () => {
       {w && (
         <div style={{
           position: "absolute", left: 0, width: "100%", bottom: year ? 560 : 300, textAlign: "center",
-          fontFamily: "'Arial Black', Arial, sans-serif", fontSize: year ? 110 : 64, fontWeight: 900,
+          fontFamily: "'Arial Black', Arial, sans-serif", fontSize: year ? 140 : 92, fontWeight: 900,
           letterSpacing: 2, color: "#ffffff",
-          textShadow: "-3px -3px 0 #000, 3px -3px 0 #000, -3px 3px 0 #000, 3px 3px 0 #000, 0 -3px 0 #000, 0 3px 0 #000, -3px 0 0 #000, 3px 0 0 #000",
+          textShadow: "-4px -4px 0 #000, 4px -4px 0 #000, -4px 4px 0 #000, 4px 4px 0 #000, 0 -4px 0 #000, 0 4px 0 #000, -4px 0 0 #000, 4px 0 0 #000, -3px -3px 0 #000, 3px -3px 0 #000, -3px 3px 0 #000, 3px 3px 0 #000, 0 -3px 0 #000, 0 3px 0 #000, -3px 0 0 #000, 3px 0 0 #000",
         }}>{w}</div>
       )}
     </AbsoluteFill>

@@ -31,7 +31,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "test = 30 frame pertama saja (validasi pipeline); stills = 8 frame gate v2 (cek visual sebelum full); full = 10 rentang paralel, 1742 frame"
+        description: "test = 30 frame pertama saja (validasi pipeline); stills = 11 frame gate v2 (cek visual sebelum full); full = 10 rentang paralel, 1742 frame"
         required: true
         default: test
         type: choice
@@ -79,10 +79,12 @@ jobs:
           path: out/demo/frames-karet-ban-test
           retention-days: 5
 
-  # ---- Mode stills (v2 visual gate): 8 frame gate tersebar di semua shot, 3 frame tiap titik ----
+  # ---- Mode stills (v2 visual gate): 11 frame gate tersebar di semua shot, 3 frame tiap titik ----
   #   hook f60 (shot 1) | 1839 f240 (shot 1) | jalanan f450 (shot 3) | bangkrut f600 (shot 3) |
-  #   reveal f1155 (shot 7) | twist f1320/1380/1440 (shot 9) | akhir f1700 (shot 10)
-  #   Satu artifact gabungan `karet-ban-stills` (8 subdir), retention 5 hari. Dipakai untuk
+  #   drop f814 (shot 5, klaster cepat cut-2 low angle) | reveal f1155 (shot 7) |
+  #   reveal f1163 (shot 7, klaster cepat cut-2 CU karet terangkat) |
+  #   twist f1320/1380/1440 (shot 9) | akhir f1700 (shot 10)
+  #   Satu artifact gabungan `karet-ban-stills` (11 subdir), retention 5 hari. Dipakai untuk
   #   memeriksa palet/densitas/tekstur/kedalaman SEBELUM full run 1742 frame.
   stills:
     if: inputs.mode == 'stills'
@@ -100,8 +102,12 @@ jobs:
             range: "450-452"
           - name: "bangkrut600"
             range: "600-602"
+          - name: "drop814"
+            range: "814-816"
           - name: "reveal1155"
             range: "1155-1157"
+          - name: "reveal1163"
+            range: "1163-1165"
           - name: "twist1320"
             range: "1320-1322"
           - name: "twist1380"

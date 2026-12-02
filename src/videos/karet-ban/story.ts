@@ -56,16 +56,16 @@ export type Light = "day" | "golden" | "night";
 export type Crowd = "field" | "square" | "garden" | "nightfield" | "none";
 export type ShotDef = { id: number; a: number; b: number; light: Light; crowd: Crowd; tau: (t: number) => number; towns?: boolean };
 export const SHOTS: ShotDef[] = [
-  { id: 1, a: 0, b: 257, light: "golden", crowd: "field", tau: (t) => t }, // HOOK: grove — hook paradox + "tahun 1839"
+  { id: 1, a: 0, b: 257, light: "day", crowd: "field", tau: (t) => t }, // HOOK: grove — hook paradox + "tahun 1839"
   { id: 2, a: 257, b: 436, light: "day", crowd: "square", tau: (t) => t }, // DINGIN: stiff cracked rubber in Goodyear's hands
   { id: 3, a: 436, b: 724, light: "day", crowd: "square", tau: (t) => t, towns: true }, // 5 TAHUN: mixing at the bench, bankrupt, poor family
-  { id: 4, a: 724, b: 805, light: "golden", crowd: "square", tau: (t) => t }, // STOVE: "Lalu suatu hari..." approach, ends at "jatuh"
-  { id: 5, a: 805, b: 936, light: "golden", crowd: "square", tau: (t) => t }, // JATUH + "Ternyata tidak": drop (26.82) then surprise
+  { id: 4, a: 724, b: 805, light: "day", crowd: "square", tau: (t) => t }, // STOVE: "Lalu suatu hari..." approach, ends at "jatuh"
+  { id: 5, a: 805, b: 936, light: "day", crowd: "square", tau: (t) => t }, // JATUH + "Ternyata tidak": drop (26.82) then surprise
   { id: 6, a: 936, b: 1062, light: "day", crowd: "square", tau: (t) => t }, // LENTUR: hardens, stays flexible, not sticky, no cracks
   { id: 7, a: 1062, b: 1173, light: "day", crowd: "square", tau: (t) => t }, // VULKANISASI: "Belerang dan panas..." reveal + lift
   { id: 8, a: 1173, b: 1322, light: "day", crowd: "square", tau: (t) => t }, // 1844 + KOREKSI: patent, then "Goodyear tidak pernah menciptakan ban" + wheel X
   { id: 9, a: 1322, b: 1573, light: "day", crowd: "square", tau: (t) => t }, // DUNLOP 1888 + "tanpa karet Goodyear": wheel CU, pivot to smile
-  { id: 10, a: 1573, b: TOTAL, light: "golden", crowd: "field", tau: (t) => t }, // TWIST: high wide over grove + yard, "fondasi roda dunia"
+  { id: 10, a: 1573, b: TOTAL, light: "day", crowd: "field", tau: (t) => t }, // TWIST: high wide over grove + yard, "fondasi roda dunia"
 ];
 /** crossfades (frames) at place/time changes; a white 4-frame flash at the start of shot 4 (the stove) */
 export const XFADE: Record<number, number> = { 2: 8, 4: 8, 10: 8 };
@@ -130,37 +130,52 @@ export const snapEnd = (snap: number): V3 => {
 };
 
 // ---- framings (f -> camera); each pushes in from the frame its key starts ----
-// shot 1 (hook, golden grove): wide of Goodyear + worker among the rubber trees -> MS of the two
-const S1a = (f: number) => dolly([173, D0 + 2.4, 59], [180, D0 + 1.6, 70], pushK(f, 0, 0.0025), { fov: 44 });
-const S1b = (f: number) => dolly([177.2, D0 + 1.7, 63.5], [180, D0 + 1.5, 70], pushK(f, 41, 0.002), { fov: 40, roll: -0.03 });
+// shot 1 (hook, day grove): LOW-ANGLE wide of Goodyear + worker among the rubber trees -> medium 3/4 of the two
+const S1a = (f: number) => dolly([173, D0 + 0.9, 59], [180, D0 + 2.1, 70], pushK(f, 0, 0.0025), { fov: 44 });
+const S1b = (f: number) => dolly([176.0, D0 + 1.9, 62.5], [180.2, D0 + 1.5, 70.3], pushK(f, 41, 0.0015), { fov: 48, roll: -0.03 });
 // shot 2 (cold yard): high crane down the street -> street level, Goodyear holds the stiff rubber;
 // cut to CU on "dingin" (f 380)
 const S2a = (f: number) => zoom([0, D0 + 9, 36], [-1, D0 + 2, 54], 50, pushK(f, 257, 0.002));
-const S2b = (f: number) => dolly([-0.5, D0 + 2.0, 46.5], [-1.5, D0 + 1.7, 50], pushK(f, 380, 0.0025), { fov: 36 });
+const S2b = (f: number) => dolly([2.5, D0 + 2.0, 48.5], [-1.5, D0 + 1.6, 50], pushK(f, 380, 0.0025), { fov: 36 });
 // shot 3 (5 years at the bench): workbench wide -> family CU on "bangkrut" (f 602)
-const S3a = (f: number) => dolly([-6.5, D0 + 2.2, 46], [-3.5, D0 + 1.5, 51.5], pushK(f, 436, 0.002), { fov: 42 });
-const S3b = (f: number) => dolly([-4.5, D0 + 1.9, 47.5], [-2.5, D0 + 1.6, 51.5], pushK(f, 548, 0.002), { fov: 38 });
-const S3c = (f: number) => dolly([-2.5, D0 + 1.8, 48.5], [-1, D0 + 1.6, 51.5], pushK(f, 602, 0.0025), { fov: 34 });
-// shot 4 (stove approach): stove wide -> CU on the stove ("Lalu suatu hari", f 724)
-const S4a = (f: number) => dolly([0, D0 + 3, 45], [3.2, D0 + 1.5, 52.5], pushK(f, 724, 0.002), { fov: 44 });
+const S3a = (f: number) => dolly([-7.5, D0 + 2.4, 44.8], [-2.5, D0 + 1.5, 51.8], pushK(f, 436, 0.002), { fov: 50 }); // look geser 0.3 timur: KID (0.6,52.5) lolos tepi kiri (v2: EDGE-CUT x=0.07)
+const S3b = (f: number) => dolly([-6.0, D0 + 2.1, 46.0], [-2.3, D0 + 1.6, 51.8], pushK(f, 548, 0.002), { fov: 48 });
+const S3c = (f: number) => dolly([-3.0, D0 + 1.9, 48.8], [-1.2, D0 + 1.6, 51.8], pushK(f, 602, 0.0025), { fov: 36 });
+// shot 4 (stove approach): stove wide FROM THE SOUTHEAST looking NW (latar: papan + gumpalan karet +
+// belerang + stall; S4a lama dari selatan berbagi 7 landmark dgn S5, jaccard 0.70 GAGAL — utara
+// DIBATALKAN: papan diagram (0.8,53.2) menghalangi sightline ke halaman dari utara; timur DIBATALKAN:
+// kamera masuk footprint rumah timur + rak menutupi kompor) -> CU on the stove ("Lalu suatu hari", f 724)
+const S4a = (f: number) => dolly([5.5, D0 + 2, 44], [2.7, D0 + 1.4, 52], pushK(f, 724, 0.002), { fov: 44 });
 const S4b = (f: number) => dolly([2, D0 + 1.8, 48.5], [3.2, D0 + 1.2, 52.5], pushK(f, 770, 0.002, 0.005, 30), { fov: 36 });
-// shot 5 (the drop): CU stove top -> tighter cut as the lump falls (f 884, "jatuh" f 805); punch on "Ternyata" (f 920)
+// shot 5 (the drop): CU stove top -> LOW-ANGLE cluster cut (f 814) -> CU flame (f 824) -> tighter cut as the lump falls (f 884, "jatuh" f 805); punch on "Ternyata" (f 920)
 const S5a = (f: number) => dolly([2.5, D0 + 2.2, 49], [3.2, D0 + 1.4, 52.5], pushK(f, 805, 0.002), { fov: 38 });
+const S5c = (f: number) => dolly([-0.8, D0 + 0.7, 47.2], [2.4, D0 + 1.6, 52.3], pushK(f, 814, 0.002), { fov: 40 });
+const S5d = (f: number) => dolly([4.6, D0 + 1.4, 50.6], [3.2, D0 + 1.2, 52.5], pushK(f, 824, 0.0025), { fov: 32 });
 const S5b = (f: number) => dolly([2.7, D0 + 1.9, 50], [3.2, D0 + 1.25, 52.5], pushK(f, 884, 0.0025, 0.006, 35), { fov: 34 });
-// shot 6 (lentur): MS Goodyear stretching the rubber -> CU hands on "lentur" (f 984)
-const S6a = (f: number) => dolly([1.5, D0 + 1.9, 48], [2.2, D0 + 1.6, 51], pushK(f, 936, 0.002), { fov: 40 });
-const S6b = (f: number) => dolly([2.6, D0 + 1.7, 50], [2.8, D0 + 1.5, 52], pushK(f, 984, 0.0025), { fov: 34 });
-// shot 7 (vulkanisasi): yard wide -> triumph CU on "vulkanisasi" (f 1153)
+// shot 6 (lentur): MS Goodyear stretching the rubber, shot FROM THE NORTHWEST looking ESE (latar: kompor +
+// belerang + rak/ban/sepeda + rumah timur + menara gereja; meja kerja rendah jadi foreground bawah, TIDAK
+// menutupi Goodyear — sightline lewat UTARA meja. S6a lama dari tenggara berbagi latar dgn S7, jaccard 0.67
+// GAGAL; versi UTARA (0.5,56) DIBATALKAN — papan diagram 2,66 m di depan lensa, menutupi Goodyear penuh)
+// -> EXTREME CU hands + stretched rubber on "lentur" (f 984)
+const S6a = (f: number) => dolly([-5, D0 + 2.2, 50], [2.2, D0 + 1.6, 51], pushK(f, 936, 0.002), { fov: 42 });
+const S6b = (f: number) => dolly([4.2, D0 + 1.6, 50.2], [2.2, D0 + 1.35, 51], pushK(f, 984, 0.0025), { fov: 30 });
+// shot 7 (vulkanisasi): yard wide -> SOUTH medium reveal on "vulkanisasi" (f 1153, diagram readable behind the group) -> CU lifted rubber (f 1162) -> WEST medium, group reaction (f 1171)
 const S7a = (f: number) => dolly([0, D0 + 6, 38], [0, D0 + 2, 52], pushK(f, 1062, 0.002), { fov: 44 });
-const S7b = (f: number) => dolly([1, D0 + 2.2, 47], [2, D0 + 1.8, 51], pushK(f, 1153, 0.002, 0.005, 30), { fov: 36 });
-// shot 8 (1844 + koreksi): MS Goodyear + cart wheel -> CU wheel on "Tapi ingat" (f 1259)
-const S8a = (f: number) => dolly([1, D0 + 2, 43], [4, D0 + 1.6, 48], pushK(f, 1173, 0.002), { fov: 42 });
-const S8b = (f: number) => dolly([4.5, D0 + 1.5, 44.5], [6, D0 + 1.2, 48], pushK(f, 1259, 0.0025), { fov: 34 });
-// shot 9 (Dunlop 1888): three-quarter Goodyear + wheel from the east -> wheel CU on "Ban angin" (f 1345)
-const S9a = (f: number) => dolly([8.5, D0 + 2.6, 43], [5, D0 + 1.6, 48], pushK(f, 1322, 0.002), { fov: 42 });
-const S9b = (f: number) => dolly([7.5, D0 + 1.6, 45.5], [6.2, D0 + 1.2, 48], pushK(f, 1345, 0.0025), { fov: 34 });
-// shot 10 (twist): high wide from town toward the grove, gardens/trees + yard
+const S7b = (f: number) => dolly([-0.5, D0 + 2.6, 38.5], [0.2, D0 + 1.7, 51.5], pushK(f, 1153, 0.002, 0.005, 30), { fov: 52 });
+const S7c = (f: number) => dolly([-1.0, D0 + 2.2, 46.8], [-1.5, D0 + 1.95, 50], pushK(f, 1162, 0.0025), { fov: 36 });
+const S7d = (f: number) => dolly([-5.5, D0 + 2.4, 43.5], [-0.9, D0 + 1.8, 51.6], pushK(f, 1171, 0.002), { fov: 46 });
+// shot 8 (1844 + koreksi): MS Goodyear + cart wheel FROM THE WEST, looking east (latar: rak/ban/sepeda +
+// rumah timur + menara gereja; S8a lama dari utara berbagi 15 landmark dgn S9, jaccard 0.83 GAGAL;
+// HELP/WIFE di luar frame dari barat — subjek S8 = Goodyear + roda) -> MEDIUM SW on "Tapi ingat" (f 1259):
+// Goodyear + cart + ban Dunlop + roda-X semua terlihat, kamera >=7 m dari ban (koordinasi B)
+const S8a = (f: number) => dolly([-5, D0 + 3, 46.5], [3.5, D0 + 1.5, 48.6], pushK(f, 1173, 0.002), { fov: 44 }); // look geser ke Goodyear: v2 G EDGE-CUT x=0.86
+const S8b = (f: number) => dolly([-4, D0 + 2.2, 39], [3.9, D0 + 1.3, 48.3], pushK(f, 1259, 0.002), { fov: 52 }); // look geser + fov 52: v2 G EDGE-CUT x=0.93; ban tetap <=40%
+// shot 9 (Dunlop 1888): HEAD-ON wide — Goodyear + Dunlop + bike + Dunlop tyre + rack, street + houses behind -> medium 3/4 on "Ban angin" (f 1345)
+const S9a = (f: number) => dolly([5.0, D0 + 2.6, 39.5], [4.4, D0 + 1.4, 49], pushK(f, 1322, 0.002), { fov: 48 });
+const S9b = (f: number) => dolly([10.0, D0 + 2.6, 39.0], [5.0, D0 + 1.5, 49], pushK(f, 1345, 0.0012), { fov: 44 });
+// shot 10 (twist): high wide from town toward the grove, gardens/trees + yard -> glide in (f 1660) to a medium on the group of four
 const S10a = (f: number) => dolly([150, D0 + 12, 40], [180, D0 + 1, 70], pushK(f, 1573, 0.0016), { fov: 44 });
+const S10b = (f: number) => dolly([166, D0 + 3.8, 56.5], [179.5, D0 + 1.6, 69.5], pushK(f, 1660, 0.002), { fov: 42 });
 
 const CAMS: Record<number, Key[]> = {
   1: [
@@ -182,6 +197,8 @@ const CAMS: Record<number, Key[]> = {
   ],
   5: [
     { f: 805, s: S5a },
+    { f: 814, cut: true, s: S5c }, // cluster cut 1: low angle (drop, 9 f)
+    { f: 824, cut: true, s: S5d }, // cluster cut 2: CU flame (60 f)
     { f: 884, cut: true, s: S5b }, // cut as the lump falls ("jatuh" f 805)
   ],
   6: [
@@ -191,6 +208,8 @@ const CAMS: Record<number, Key[]> = {
   7: [
     { f: 1062, s: S7a },
     { f: 1153, cut: true, s: S7b }, // cut on "vulkanisasi"
+    { f: 1162, cut: true, s: S7c }, // cluster cut 1: CU lifted rubber (9 f)
+    { f: 1171, cut: true, s: S7d }, // cluster cut 2: medium (2 f before shot 8)
   ],
   8: [
     { f: 1173, s: S8a },
@@ -200,7 +219,10 @@ const CAMS: Record<number, Key[]> = {
     { f: 1322, s: S9a },
     { f: 1345, cut: true, s: S9b }, // cut on "Ban angin"
   ],
-  10: [{ f: 1573, s: S10a }],
+  10: [
+    { f: 1573, s: S10a },
+    { f: 1660, dur: 24, s: S10b }, // glide in to the group of four (no cut)
+  ],
 };
 
 // impact kicks: the image offset flips sign every frame, decays to 0 in 7 f; they start on the first frame
@@ -238,21 +260,26 @@ export const DOF: Dof[] = [
   { f: 257, cInf: 0 }, // yard aerial (establishing)
   { f: 380, cInf: 14, focus: eyesAt(-1.5, 50) }, // cold CU: Goodyear + stiff rubber
   { f: 436, cInf: 0 }, // workbench wide
-  { f: 548, dur: 25, cInf: 10, focus: eyesAt(-2.5, 51.5) }, // mixing
-  { f: 602, cInf: 14, focus: eyesAt(-1, 51.5) }, // family CU on "bangkrut"
+  { f: 548, dur: 25, cInf: 10, focus: eyesAt(-2.3, 51.8) }, // mixing
+  { f: 602, cInf: 14, focus: eyesAt(-1.2, 51.8) }, // family CU on "bangkrut"
   { f: 724, cInf: 0 }, // stove wide
   { f: 770, dur: 13, cInf: 12, focus: () => [3.2, D0 + 1.2, 52.5] }, // stove CU
   { f: 805, cInf: 12, focus: () => [3.2, D0 + 1.3, 52.5] }, // drop CU
+  { f: 814, cInf: 10, focus: eyesAt(2.2, 51) }, // cluster low angle: Goodyear
+  { f: 824, cInf: 12, focus: () => [3.2, D0 + 1.2, 52.5] }, // cluster CU flame
   { f: 884, cInf: 14, focus: () => [3.2, D0 + 1.2, 52.5] },
   { f: 936, cInf: 10, focus: eyesAt(2.2, 51) }, // stretching MS
-  { f: 984, cInf: 14, focus: () => [2.8, D0 + 1.4, 52] }, // hands CU
+  { f: 984, cInf: 14, focus: () => [2.2, D0 + 1.35, 51] }, // hands ECU: stretched rubber
   { f: 1062, cInf: 0 }, // vulkanisasi wide
-  { f: 1153, cInf: 12, focus: eyesAt(2, 51) }, // Goodyear lifts the rubber
-  { f: 1173, cInf: 10, focus: eyesAt(4, 48) }, // Goodyear + cart wheel MS
-  { f: 1259, cInf: 12, focus: () => [6, D0 + 1.0, 48] }, // wheel CU
-  { f: 1322, cInf: 10, focus: eyesAt(4, 48) }, // Dunlop MS
-  { f: 1345, cInf: 12, focus: () => [6, D0 + 1.0, 48] }, // wheel CU
+  { f: 1153, cInf: 12, focus: eyesAt(-1.5, 50) }, // Goodyear lifts the rubber
+  { f: 1162, cInf: 14, focus: () => [-1.5, D0 + 2.15, 50] }, // cluster CU: lifted rubber
+  { f: 1171, cInf: 12, focus: eyesAt(-1.5, 50) }, // cluster medium: Goodyear again
+  { f: 1173, cInf: 10, focus: eyesAt(3.5, 48.6) }, // Goodyear + cart wheel MS (look S8a)
+  { f: 1259, cInf: 12, focus: () => [6.5, D0 + 1.0, 47.5] }, // wheel CU
+  { f: 1322, cInf: 10, focus: eyesAt(3.8, 49) }, // Dunlop MS: Goodyear + Dunlop
+  { f: 1345, cInf: 12, focus: () => [5.6, D0 + 1.0, 48.6] }, // Dunlop tyre
   { f: 1573, cInf: 0 }, // twist wide
+  { f: 1660, dur: 24, cInf: 10, focus: eyesAt(179.5, 69.5) }, // glide-in medium: group of four
 ];
 export const dofAt = (f: number) => {
   let i = 0; while (i + 1 < DOF.length && f >= DOF[i + 1].f) i++;
@@ -266,6 +293,13 @@ export const focusAt = (id: number, f: number): V3 => {
   return d.focus ? d.focus(f) : camAt(id, f).look;
 };
 
-/** near framing objects: none in v1 (grove/yard framings are kept clear of the lens) */
+/** near framing objects: solved with v2-work/proj-a.mjs --solve (screen edge + distance -> world).
+ *  pos.y = D0 (ground); s = target height in metres (kitClone scale, cf. world.ts lantern 2.8 m).
+ *  a/b = the camera key range they frame (world.ts shows them only inside [a,b) AND their own shot). */
 export type Fg = { a: number; b: number; kit: string; pos: V3; s?: number; yaw?: number };
-export const FOREGROUND: Fg[] = [];
+export const FOREGROUND: Fg[] = [
+  { a: 0, b: 41, kit: "plant_bush", pos: [174.35, D0, 61.92], s: 1.0 }, // S1a right edge (solve f20 sx .88 sy .82 d 2.5 m)
+  { a: 1153, b: 1162, kit: "lantern", pos: [0.59, D0, 42.41], s: 2.8 }, // S7b left edge (solve f1155 sx .10 sy .82 d 4 m; square south edge)
+  { a: 1322, b: 1345, kit: "lantern", pos: [5.42, D0, 42.46], s: 2.8 }, // S9a left edge (solve f1325 sx .10 sy .82 d 3 m; east street-lamp row)
+  { a: 1660, b: 1742, kit: "plant_bush", pos: [172.85, D0, 65.37], s: 1.0 }, // S10b right edge (solve f1700 sx .88 sy .82 d 10 m; grove bush)
+];

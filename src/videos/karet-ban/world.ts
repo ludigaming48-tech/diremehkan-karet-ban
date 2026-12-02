@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { staticFile } from "remotion";
 import { Batch, Strand, boxGeo, V, lam, buildTown, house, flagTex, Kit, Ray, kitClone } from "./build";
-import { beam, bed, rep, ctex, planksHD, beamHD, stoneHD, cobbleHD, grassHD, furrowHD, chainHD, waterNear, waterFar, cloudHD } from "./paint";
+import { beam, bed, rep, ctex, planksHD, beamHD, stoneHD, cobbleHD, grassHD, furrowHD, chainHD, waterNear, waterFar, cloudHD, brick } from "./paint";
 import { Pen, fxSign, fxApothecary } from "./toon";
 import { LIGHTS, LOOK, LightPreset } from "./lights";
 import { TONE, CHAR, LFB, twoTone, untone } from "./shade";
@@ -62,9 +62,8 @@ const haloTex = () => ctex("sunHalo", 256, 256, (g) => {
   }
   g.putImageData(im, 0, 0);
 });
-/** per-shot sun override (lighting.md 9.1 notes: front-light the town wide); story.ts ShotDef sunAz/sunEl win if present */
-// shot 12: the park is ringed by trees and houses, so a low sun ahead-right puts the whole lawn in their shadow
-const SUN_SHOT: Record<number, { az?: number; el?: number }> = { 2: { az: 120 }, 11: { az: -70, el: 8 }, 12: { az: -30, el: 18 } };
+/** v2: SUN_SHOT dihapus — semua shot "day", matahari SATU arah (LIGHTS.day az 75, el 32) di semua
+ *  shot; shotSun() hanya memakai ShotDef sunAz/sunEl bila ada, lalu preset light. */
 const smokeTex = () => ctex("smoke", 256, 256, (g) => {
   const p = new Pen(g);
   for (const [x, y, r, c] of [[90, 150, 60, "#8f8d96"], [150, 120, 70, "#a3a1aa"], [170, 165, 55, "#8f8d96"], [120, 100, 50, "#b4b2ba"]] as const) p.ell(x, y, r, r * 0.85, c, 0);
@@ -146,12 +145,13 @@ export class World {
     this.fill = new THREE.DirectionalLight("#9fb8ff", 0.35);
     R.add(this.hemi, this.sun, this.sun.target, this.fill, this.fill.target);
     this.cloudMaps = { day: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.day.cloud)), golden: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.golden.cloud)), night: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.night.cloud)) };
-    // 9 far ring clouds (bridge) + 5 nearer, lower, larger ones so the field/garden/square skies actually show
-    // cumulus instead of empty blue — the near ones sit east/south, in the field cameras' view (Lichères photo:
-    // big volumetric clouds fill the upper frame). [azimuth rad, distance m, height m, width m]
+    // 9 far ring clouds (bridge) + 5 nearer ones so the field/garden/square skies actually show cumulus
+    // instead of empty blue — the near ones sit east/south, in the field cameras' view. v2: the near ones
+    // are SMALLER (width 140-160, was 190-240) and +20 m higher — the v1 giants read as a huge blue
+    // blob in the final frame. [azimuth rad, distance m, height m, width m]
     const CLOUDS: [number, number, number, number][] = [
       ...Array.from({ length: 9 }, (_, i) => [(i / 9) * Math.PI * 2 + 0.3, 620 + (i % 3) * 60, 120 + (i % 4) * 38, 130 + (i % 4) * 30] as [number, number, number, number]),
-      [0.15, 560, 180, 220], [0.5, 520, 200, 240], [0.85, 520, 160, 190], [1.57, 600, 190, 240], [2.6, 560, 180, 220],
+      [0.15, 560, 200, 150], [0.5, 520, 220, 160], [0.85, 520, 180, 140], [1.57, 600, 210, 150], [2.6, 560, 200, 150],
     ];
     for (let i = 0; i < CLOUDS.length; i++) {
       const [a, d, y, w] = CLOUDS[i];
@@ -362,14 +362,60 @@ export class World {
     cup.castShadow = true; cup.receiveShadow = true; R.add(cup);
 
     // ---- Goodyear's workshop (karet-ban): stove, sulfur piles, raw rubber lumps, workbench, cart ----
-    // stove: black iron box + chimney pipe + glowing fire top (colour > 1 so the bloom pass catches it)
+    // stove v2 (pusat TETAP 3.2, D0, 52.5; api fx cast.ts di (3.2, D0+1.0, 52.5)): the v1 black
+    // monolith is gone — a brick stove: stone slab base, brick body (brick() texture, warm),
+    // WARM iron door (#4a4038, never black) with steel hinges + brass knob, slim chimney at the
+    // back (smoke origin (3.2, D0+2.5, 52.5) still sits just over its cap), glowing fire slab
+    // on the front half of the top (colour > 1 so the bloom pass catches it), kettle on the back
+    // half, tongs + hammer leaning on the sides, sulfur sack beside it.
     const Msulfur = lam("sulfur", () => ({ color: "#e8c832" }));
     const Mrubber = lam("rubber", () => ({ color: "#2e2620" }));
     const Mfire = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.1, 0.25) });
-    const stoveBody = new THREE.Mesh(boxGeo(V(2.6, D0, 52.0), V(3.8, D0 + 1.1, 53.0), 2), M.iron);
-    const stoveTop = new THREE.Mesh(boxGeo(V(2.75, D0 + 1.1, 52.15), V(3.65, D0 + 1.16, 52.85), 0), Mfire);
-    const stovePipe = new THREE.Mesh(boxGeo(V(3.1, D0 + 1.1, 52.4), V(3.3, D0 + 2.4, 52.6), 0), M.iron);
-    for (const m of [stoveBody, stoveTop, stovePipe]) { m.castShadow = true; m.receiveShadow = true; R.add(m); }
+    const MstoveBrick = lam("stoveBrick", () => ({ map: brick() }));
+    const MdoorIron = lam("doorIron", () => ({ color: "#4a4038" }));
+    const Mbrass = lam("brass", () => ({ color: "#c9a227" }));
+    const Msack = lam("sack", () => ({ color: "#c9b18a" }));
+    const Mleather = lam("leather", () => ({ color: "#3a2a1e" }));
+    const stoveSlab = new THREE.Mesh(boxGeo(V(2.65, D0, 51.95), V(3.75, D0 + 0.12, 53.05), 2), M.cope);
+    const stoveBody = new THREE.Mesh(boxGeo(V(2.75, D0 + 0.12, 52.05), V(3.65, D0 + 0.95, 52.95), 1), MstoveBrick);
+    const stoveRim = new THREE.Mesh(boxGeo(V(2.72, D0 + 0.95, 52.02), V(3.68, D0 + 1.0, 52.98), 0), MdoorIron);
+    const stoveTop = new THREE.Mesh(boxGeo(V(2.82, D0 + 1.0, 52.12), V(3.42, D0 + 1.05, 52.52), 0), Mfire);
+    const stovePipe = new THREE.Mesh(boxGeo(V(3.12, D0 + 0.95, 52.55), V(3.28, D0 + 2.45, 52.71), 0), MdoorIron);
+    const stoveCap = new THREE.Mesh(boxGeo(V(3.08, D0 + 2.45, 52.51), V(3.32, D0 + 2.52, 52.75), 0), M.steel);
+    // warm iron door on the street (-z) face, proud of the brickwork, with hinges + brass knob + vent slit
+    const stoveDoor = new THREE.Mesh(boxGeo(V(3.0, D0 + 0.28, 51.99), V(3.4, D0 + 0.72, 52.06), 0), MdoorIron);
+    const stoveVent = new THREE.Mesh(boxGeo(V(3.08, D0 + 0.62, 51.97), V(3.32, D0 + 0.66, 52.0), 0), M.iron);
+    for (const m of [stoveSlab, stoveBody, stoveRim, stoveTop, stovePipe, stoveCap, stoveDoor, stoveVent]) { m.castShadow = true; m.receiveShadow = true; R.add(m); }
+    for (const y0 of [0.32, 0.58]) {
+      const hinge = new THREE.Mesh(boxGeo(V(2.98, D0 + y0, 51.97), V(3.04, D0 + y0 + 0.1, 52.02), 0), M.steel);
+      hinge.castShadow = true; R.add(hinge);
+    }
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), Mbrass);
+    knob.position.set(3.34, D0 + 0.5, 51.96); knob.castShadow = true; R.add(knob);
+    // kettle on the back half of the top (beside the chimney, clear of the fire slab + fx fire)
+    const kettle = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.16, 0.2, 14), M.steel);
+    kettle.position.set(2.95, D0 + 1.1, 52.72); kettle.castShadow = true; R.add(kettle);
+    const kettleLid = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.03, 14), MdoorIron);
+    kettleLid.position.set(2.95, D0 + 1.21, 52.72); kettleLid.castShadow = true; R.add(kettleLid);
+    const kettleKnob = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), Mbrass);
+    kettleKnob.position.set(2.95, D0 + 1.24, 52.72); R.add(kettleKnob);
+    const spout = new THREE.Mesh(beamBetween(V(2.95, D0 + 1.12, 52.6), V(2.95, D0 + 1.22, 52.5), 0.05), M.steel);
+    spout.castShadow = true; R.add(spout);
+    // tongs (two thin steel bars crossed) leaning on the east face; hammer leaning on the west face
+    for (const [a, b] of [[V(3.95, D0, 52.9), V(3.68, D0 + 1.05, 52.75)], [V(3.98, D0, 52.75), V(3.68, D0 + 1.05, 52.9)]] as const) {
+      const tong = new THREE.Mesh(beamBetween(a, b, 0.03), M.steel);
+      tong.castShadow = true; R.add(tong);
+    }
+    const hammerHandle = new THREE.Mesh(beamBetween(V(2.45, D0, 52.9), V(2.72, D0 + 0.95, 52.6), 0.04), M.wood);
+    hammerHandle.castShadow = true; R.add(hammerHandle);
+    const hammerHead = new THREE.Mesh(boxGeo(V(2.64, D0 + 0.9, 52.52), V(2.8, D0 + 1.0, 52.68), 0), M.steel);
+    hammerHead.castShadow = true; R.add(hammerHead);
+    // sulfur sack beside the stove (cloth sack + yellow sulfur mound on top); the loose sulfur
+    // piles at (4.6,51.0) / (4.95,52.1) stay where they are
+    const sack = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 12), Msack);
+    sack.position.set(4.35, D0 + 0.22, 52.75); sack.scale.y = 0.8; sack.castShadow = true; sack.receiveShadow = true; R.add(sack);
+    const sackTop = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 10), Msulfur);
+    sackTop.position.set(4.35, D0 + 0.44, 52.75); sackTop.scale.y = 0.5; sackTop.castShadow = true; R.add(sackTop);
     // sulfur piles (yellow) + raw rubber lumps (near-black): flattened spheres, deterministic spots
     const lump = (x: number, z: number, r: number, mat: THREE.Material) => {
       const m = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), mat);
@@ -387,6 +433,352 @@ export class World {
     if (bench) { bench.position.set(-3.5, D0, 51.5); bench.rotation.y = Math.PI; R.add(bench); }
     const cart = kitClone(kit, "cart", 1.6);
     if (cart) { cart.position.set(6.5, D0, 47.5); R.add(cart); }
+
+    // ---- v2 street dressing (karet-ban): diagram board, TUTUP sign, Dunlop tire + rack, street/field props, bicycle ----
+    // helpers: barrel (wood cylinder + 2 dark iron hoops) and crate (planksHD box + wood lid)
+    const barrel = (x: number, z: number, r = 0.32, h = 0.85) => {
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.05, h, 14), M.wood);
+      body.position.set(x, D0 + h / 2, z); body.castShadow = true; body.receiveShadow = true; R.add(body);
+      for (const fy of [0.25, 0.75]) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(r + 0.005, 0.02, 6, 20), M.iron);
+        ring.rotation.x = Math.PI / 2; ring.position.set(x, D0 + h * fy, z); R.add(ring);
+      }
+    };
+    const Mcrate = lam("crate", () => ({ map: planksHD() }));
+    const crate = (x: number, z: number, s = 0.7) => {
+      const c = new THREE.Mesh(boxGeo(V(x - s / 2, D0, z - s / 2), V(x + s / 2, D0 + s, z + s / 2), 2), Mcrate);
+      c.castShadow = true; c.receiveShadow = true; R.add(c);
+      const lid = new THREE.Mesh(boxGeo(V(x - s / 2 - 0.02, D0 + s, z - s / 2 - 0.02), V(x + s / 2 + 0.02, D0 + s + 0.06, z + s / 2 + 0.02), 2), M.wood);
+      lid.castShadow = true; R.add(lid);
+    };
+    // ---- vulcanisation diagram board (0.8, D0, 53.2), faces -z toward the shot-7 cameras (S7a wide:
+    // ~3 deg off-axis, dead centre; S7b CU does not see it — the reveal beat is the wide). 2.2 x 1.4 m
+    // on two posts, top at D0+2.2; behind the shot-7 characters (x -2.6..0.3, z 50-51.3), never in front.
+    // Cream board like parisSign, three big panels with labels readable from 6 m (letters ~0.13 m tall).
+    const vulcanTex = ctex("vulcanBoard", 1100, 700, (g) => {
+      g.fillStyle = "#f6ecd2"; g.fillRect(0, 0, 1100, 700);
+      g.strokeStyle = "#2e2a36"; g.lineWidth = 10; g.strokeRect(8, 8, 1084, 684);
+      g.lineWidth = 4; g.strokeRect(22, 22, 1056, 656);
+      g.lineWidth = 6;
+      g.beginPath(); g.moveTo(367, 22); g.lineTo(367, 678); g.moveTo(733, 22); g.lineTo(733, 678); g.stroke();
+      // panel 1 BELERANG: yellow sulfur mound
+      g.fillStyle = "#e8c832"; g.beginPath(); g.ellipse(183, 330, 115, 72, 0, Math.PI, 0); g.fill();
+      g.fillStyle = "#f2d95c"; g.beginPath(); g.ellipse(150, 300, 55, 42, 0, Math.PI, 0); g.fill();
+      g.fillStyle = "#c9a227";
+      for (const [x, y, r] of [[130, 290, 9], [200, 275, 11], [240, 305, 8], [175, 255, 7], [215, 315, 6]] as const) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+      // panel 2 PANAS: layered flame
+      const flame = (col: string, s: number) => {
+        g.fillStyle = col; g.beginPath();
+        g.moveTo(550, 180); g.bezierCurveTo(550 + 95 * s, 260, 550 + 70 * s, 330, 550 + 55 * s, 380);
+        g.bezierCurveTo(550 + 30 * s, 420, 550 - 30 * s, 420, 550 - 55 * s, 380);
+        g.bezierCurveTo(550 - 70 * s, 330, 550 - 95 * s, 260, 550, 180); g.fill();
+      };
+      flame("#e8641f", 1); flame("#f28c1e", 0.68); flame("#ffd23e", 0.38);
+      // panel 3 LENTUR: curved flexible rubber strip (green + black arc)
+      g.lineCap = "round";
+      g.strokeStyle = "#2e8a4f"; g.lineWidth = 46; g.beginPath(); g.arc(916, 520, 150, -2.6, -0.5); g.stroke();
+      g.strokeStyle = "#2e2620"; g.lineWidth = 14; g.beginPath(); g.arc(916, 520, 150, -2.45, -0.65); g.stroke();
+      // arrows between panels (BELERANG -> PANAS -> LENTUR)
+      g.fillStyle = "#2e2a36"; g.font = "bold 88px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillText("→", 367, 300); g.fillText("→", 733, 300);
+      // big dark labels
+      g.fillStyle = "#2e2a36"; g.textAlign = "center"; g.textBaseline = "middle";
+      g.font = "bold 58px sans-serif"; g.fillText("BELERANG", 183, 570);
+      g.font = "bold 64px sans-serif"; g.fillText("PANAS", 550, 570);
+      g.font = "bold 64px sans-serif"; g.fillText("LENTUR", 916, 570);
+    });
+    const vulcanBoard = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.4),
+      new THREE.MeshBasicMaterial({ map: vulcanTex, color: 0xe6e6e6 }));
+    vulcanBoard.layers.set(NOINK);
+    vulcanBoard.position.set(0.8, D0 + 1.5, 53.2); vulcanBoard.rotation.y = Math.PI;
+    const vulcanBack = new THREE.Mesh(new THREE.BoxGeometry(2.26, 1.46, 0.06), M.wood);
+    vulcanBack.position.set(0.8, D0 + 1.5, 53.24);
+    R.add(vulcanBoard, vulcanBack);
+    for (const px of [-0.05, 1.65]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.2, 0.12), M.wood);
+      post.position.set(px, D0 + 1.1, 53.2); post.castShadow = true; R.add(post);
+    }
+    // ---- TUTUP sign (shot 3, beat "5 tahun bangkrut — menutup toko"): 0.8 x 0.5 m board leaning
+    // beside the workbench at (-4.35, D0, 51.7), face turned toward the shot-3 cameras (SW).
+    // Visible in the S3a wide (~9.5 deg off-axis); Goodyear at the bench (-3.5, 51.5) is 0.85 m
+    // east of it and never covered.
+    const tutupTex = ctex("tutupSign", 800, 500, (g) => {
+      g.fillStyle = "#8a5a3a"; g.fillRect(0, 0, 800, 500);
+      g.fillStyle = "#f6ecd2"; g.fillRect(14, 14, 772, 472);
+      g.fillStyle = "#2e2a36"; g.font = "bold 170px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillText("TUTUP", 400, 240);
+      g.fillRect(180, 360, 440, 8);
+      g.font = "bold 54px sans-serif";
+      g.fillText("— GOODYEAR —", 400, 425);
+    });
+    const tutup = new THREE.Group();
+    const tutupBoard = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.5),
+      new THREE.MeshBasicMaterial({ map: tutupTex, color: 0xe6e6e6 }));
+    tutupBoard.layers.set(NOINK);
+    const tutupBack = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.56, 0.05), M.wood);
+    tutupBack.position.set(0, 0, 0.035);
+    tutup.add(tutupBoard, tutupBack);
+    tutup.position.set(-4.35, D0 + 0.3, 51.7);
+    tutup.rotation.set(-0.18, Math.PI + 0.2, 0);
+    tutup.traverse((o) => { o.castShadow = true; });
+    R.add(tutup);
+    // ---- Dunlop tire (5.6, D0, 48.6), leaning ~15 deg toward the street cameras, face turned
+    // slightly east (toward the shot-9 cameras at x 7.5-8.5). NOTE on size: the brief's torus
+    // (R 0.5 + tube 0.18) would be 1.36 m across, breaking the 1.0 m / 40%-of-frame contract,
+    // so R 0.34 + tube 0.16 -> 1.00 m outer diameter. Warm dark rubber (#2e2620, never pure
+    // black), steel hub + brass cap, 24 tread blocks, dark inner disc so the hole does not
+    // read see-through, and a white DUNLOP sidewall label (readable from 7 m in the shot-9 wide).
+    const Mtread = lam("tread", () => ({ color: "#3a2f26" }));
+    const MtireInner = lam("tireInner", () => ({ color: "#241c14" }));
+    const dunlopTex = ctex("dunlopLabel", 512, 128, (g) => {
+      g.clearRect(0, 0, 512, 128);
+      g.font = "bold 84px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+      g.lineWidth = 8; g.strokeStyle = "rgba(20,16,12,0.9)"; g.strokeText("DUNLOP", 256, 66);
+      g.fillStyle = "#f5efe0"; g.fillText("DUNLOP", 256, 66);
+    });
+    const tire = new THREE.Group();
+    const tireBody = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.16, 12, 36), Mrubber);
+    tire.add(tireBody);
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2;
+      const tb = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.05, 0.26), Mtread);
+      tb.position.set(Math.cos(a) * 0.5, Math.sin(a) * 0.5, 0); tb.rotation.z = a - Math.PI / 2;
+      tire.add(tb);
+    }
+    const hubGeo = new THREE.CylinderGeometry(0.16, 0.16, 0.12, 20); hubGeo.rotateX(Math.PI / 2);
+    tire.add(new THREE.Mesh(hubGeo, M.steel));
+    const capGeo = new THREE.CylinderGeometry(0.06, 0.06, 0.16, 12); capGeo.rotateX(Math.PI / 2);
+    tire.add(new THREE.Mesh(capGeo, Mbrass));
+    const innerDisc = new THREE.Mesh(new THREE.CircleGeometry(0.33, 24), MtireInner);
+    innerDisc.position.z = -0.05; innerDisc.rotation.y = Math.PI;
+    tire.add(innerDisc);
+    const dunlopLabel = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.155),
+      new THREE.MeshBasicMaterial({ map: dunlopTex, transparent: true, alphaTest: 0.35, color: 0xffffff }));
+    dunlopLabel.layers.set(NOINK);
+    dunlopLabel.position.set(0, 0.3, -0.175);
+    tire.add(dunlopLabel);
+    tire.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+    tire.position.set(5.6, D0 + 0.48, 48.6);
+    tire.rotation.set(-0.26, -0.3, 0);
+    R.add(tire);
+    // ---- tire rack, east wall (freestanding at x=5.6 — the house facade plane is x=6, so the
+    // brief's x=6.6 would sit INSIDE the house solid and be invisible). 2 posts + 2 rails +
+    // 3 small tires (outer R 0.35): background for shot 8a (centred behind the cart, ~2.5 deg
+    // off-axis); just outside the right edge in S8b, out of frame in S9a.
+    for (const pz of [49.9, 51.1]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.7, 0.08), M.wood);
+      post.position.set(5.6, D0 + 0.85, pz); post.castShadow = true; R.add(post);
+    }
+    for (const ry of [0.55, 1.25]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.08, 1.6), M.wood);
+      rail.position.set(5.6, D0 + ry, 50.5); rail.castShadow = true; R.add(rail);
+    }
+    for (const [tx, ty, tz] of [[5.6, D0 + 0.55, 50.15], [5.6, D0 + 0.55, 50.85], [5.6, D0 + 1.25, 50.5]] as const) {
+      const st = new THREE.Group();
+      st.add(new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.13, 10, 28), Mrubber));
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        const tb = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.04, 0.18), Mtread);
+        tb.position.set(Math.cos(a) * 0.35, Math.sin(a) * 0.35, 0); tb.rotation.z = a - Math.PI / 2;
+        st.add(tb);
+      }
+      const shGeo = new THREE.CylinderGeometry(0.08, 0.08, 0.1, 12); shGeo.rotateX(Math.PI / 2);
+      st.add(new THREE.Mesh(shGeo, M.steel));
+      st.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = true; } });
+      st.position.set(tx, ty, tz);
+      R.add(st);
+    }
+    // ---- street props (edges only, x +/-5.2..5.8, z 44..56, height <= 1.5 m except lamps/banners):
+    // the middle of the street (x -4..4, z 44..48) stays EMPTY — it is every shot 2-9 sightline.
+    // Verified against the v1 CAMS: no prop here covers a character or a subject; the east
+    // lantern at (5.5, 46) sits ~10 deg off-axis in S9a (right-edge foreground, intended) and
+    // just outside the S8b edge; the east banner is at x=5.95, h=1.6 (at x=5.4 it would block
+    // the S8b ray, which passes x=5.14 at z=46; at h=1.6 the S9a ray at y=D0+2.0 passes over it).
+    barrel(5.5, 44.8, 0.32, 0.9); barrel(5.5, 52.5, 0.3, 0.8); barrel(-5.5, 53.5, 0.32, 0.9);
+    crate(5.5, 53.8, 0.7); crate(-5.5, 49.5, 0.7);
+    for (const [lx, lz] of [[5.5, 46], [-5.5, 46], [5.5, 54], [-5.5, 54]] as const) {
+      const lan = kitClone(kit, "lantern", 2.8); // Kenney lantern is 1.56 m natural; 2.8 m = tall street lamp
+      if (lan) { lan.position.set(lx, D0, lz); R.add(lan); }
+    }
+    for (const [bn, bx] of [["banner-red", -5.4], ["banner-green", 5.95]] as const) {
+      const ban = kitClone(kit, bn as string, 1.6); // natural 0.84 m tall -> 1.6 m tall, ~0.95 m wide
+      if (ban) {
+        ban.position.set(bx as number, D0, 46); ban.rotation.y = Math.PI / 2; // cloth face toward the street cameras (-z)
+        ban.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && Array.isArray(m.material)) m.material.forEach((mm) => { mm.side = THREE.DoubleSide; }); else if (m.isMesh) (m.material as THREE.Material).side = THREE.DoubleSide; });
+        R.add(ban);
+      }
+    }
+    for (const [sn, sx] of [["stall-red", -5], ["stall-green", 5]] as const) {
+      const stall = kitClone(kit, sn as string, 1.4); // low stall, 1.4 m tall, at the street edge
+      if (stall) { stall.position.set(sx as number, D0, 55); stall.rotation.y = Math.PI; R.add(stall); }
+    }
+    // ---- field props (shot 1 + 10): fill the empty gate corner at GATE (150, D0, 48)
+    barrel(151.5, 49.8, 0.32, 0.9); barrel(152.8, 47.6, 0.3, 0.8); crate(151.8, 46.6, 0.7);
+    {
+      const flan = kitClone(kit, "lantern", 1.8);
+      if (flan) { flan.position.set(150.8, D0, 49.6); R.add(flan); }
+      const fbench = kitClone(kit, "stall-bench", 1.0);
+      if (fbench) { fbench.position.set(154.5, D0, 50.5); fbench.rotation.y = Math.PI; R.add(fbench); }
+    }
+    // ---- primitive bicycle (shot 9, beat "Dunlop memasang ban ke sepeda"): built from primitives
+    // at (4.6, D0, 49.0) — 0.4 m west of the brief's (5.0, 49.0) so the front wheel clears the
+    // Dunlop tire (5.6, 48.6) and the cart's west edge (~5.54). Side profile faces the street
+    // cameras (-z): two 0.64 m wheels (R 0.32 + tube 0.05), thin-tube diamond frame, saddle,
+    // handlebar with the crossbar running along z (grips point toward -z / the camera).
+    // Total ~1.54 m long, ~0.97 m tall — readable as a bicycle from the 7 m shot-9 wide.
+    // From S9a (8.5, 43) the camera->Goodyear (3, 49) ray is at x=3.0 at z=49; the bike spans
+    // x 3.83..5.37, so it stands BESIDE Goodyear (0.83 m clear), never covering him. Dunlop
+    // (worker A) stands between the bike and the tire.
+    {
+      const bike = new THREE.Group();
+      const tube = (a: THREE.Vector3, b: THREE.Vector3, th: number, mat: THREE.Material) => {
+        const m = new THREE.Mesh(beamBetween(a, b, th), mat);
+        m.castShadow = true; bike.add(m);
+      };
+      for (const wx of [-0.45, 0.45]) {
+        const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.05, 10, 28), Mrubber);
+        wheel.position.set(wx, 0.32, 0); wheel.castShadow = true; bike.add(wheel);
+        const hubGeo = new THREE.CylinderGeometry(0.045, 0.045, 0.12, 10); hubGeo.rotateX(Math.PI / 2);
+        const hub = new THREE.Mesh(hubGeo, M.steel); hub.position.set(wx, 0.32, 0); bike.add(hub);
+      }
+      // diamond frame: rear hub / front hub -> bottom bracket -> seat top / head tube -> hubs
+      tube(V(-0.45, 0.32, 0), V(-0.02, 0.3, 0), 0.045, MdoorIron); // chain stay
+      tube(V(0.45, 0.32, 0), V(-0.02, 0.3, 0), 0.045, MdoorIron); // down tube (lower run)
+      tube(V(-0.02, 0.3, 0), V(-0.22, 0.82, 0), 0.045, MdoorIron); // seat tube
+      tube(V(-0.22, 0.82, 0), V(0.34, 0.8, 0), 0.045, MdoorIron); // top tube
+      tube(V(0.34, 0.8, 0), V(0.45, 0.32, 0), 0.04, MdoorIron); // fork
+      tube(V(-0.22, 0.82, 0), V(-0.45, 0.32, 0), 0.035, MdoorIron); // seat stay
+      tube(V(0.32, 0.86, 0), V(0.38, 0.66, 0), 0.06, MdoorIron); // head tube
+      tube(V(-0.22, 0.82, 0), V(-0.24, 0.92, 0), 0.04, M.steel); // seat post
+      tube(V(0.34, 0.8, 0), V(0.38, 0.94, 0), 0.04, M.steel); // stem
+      const saddle = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.05, 0.13), Mleather);
+      saddle.position.set(-0.24, 0.94, 0); saddle.castShadow = true; bike.add(saddle);
+      const barGeo = new THREE.CylinderGeometry(0.028, 0.028, 0.5, 8); barGeo.rotateX(Math.PI / 2);
+      const handlebar = new THREE.Mesh(barGeo, MdoorIron);
+      handlebar.position.set(0.38, 0.94, 0); handlebar.castShadow = true; bike.add(handlebar);
+      for (const gz of [-0.22, 0.22]) {
+        const gripGeo = new THREE.CylinderGeometry(0.04, 0.04, 0.13, 8); gripGeo.rotateX(Math.PI / 2);
+        const grip = new THREE.Mesh(gripGeo, Mrubber); grip.position.set(0.38, 0.94, gz); bike.add(grip);
+      }
+      bike.position.set(4.6, D0, 49.0);
+      bike.rotation.y = -0.12;
+      R.add(bike);
+    }
+
+    // ---- BRIEF 3 (densitas 3-8x, target lap_var/edge/warna referensi Timeless; Kentang v3 HANYA
+    // patokan palet, BUKAN tekstur): tiap zona jalan punya KLASTER PROP KHAS sendiri supaya tiap
+    // arah pandang kamera melihat konten berbeda — bukan prop yang sama di mana-mana:
+    //   z 44-48: mulut jalan — tong + lentera + spanduk (cluster gerbang) + gulungan tali
+    //   z 48-52: bengkel — bangku + TUTUP + belerang (shot 3) / meja kerja + karet (shot 6) /
+    //            ban + sepeda + rak (shot 9) / papan toko BENGKEL
+    //   z 52-56: kompor + diagram (shot 4/5/7) / peti + tong + tangga + papan toko BELERANG
+    // Plus: TULISAN di mana-mana (stensil peti/tong/karung/ban/meja, 2 papan toko) — tiap bidang
+    // warna datar harus punya detail terlihat.
+    // stencil label: dark word with a cream halo, stuck on a south-facing surface (yaw = PI)
+    const stencil = (key: string, word: string) => ctex(key, 512, 128, (g) => {
+      g.clearRect(0, 0, 512, 128);
+      g.font = "bold 72px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+      g.lineWidth = 10; g.strokeStyle = "rgba(246,236,210,0.95)"; g.strokeText(word, 256, 66);
+      g.fillStyle = "#2e2a36"; g.fillText(word, 256, 66);
+    });
+    const stencilPlane = (word: string, x: number, y: number, z: number, w: number, h: number) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h),
+        new THREE.MeshBasicMaterial({ map: stencil("stencil_" + word.replace(/ /g, "_"), word), transparent: true, alphaTest: 0.35 }));
+      m.layers.set(NOINK); m.position.set(x, y, z); m.rotation.y = Math.PI; R.add(m);
+    };
+    stencilPlane("KARET", 5.5, D0 + 0.35, 53.44, 0.55, 0.14); // east crate, south face
+    stencilPlane("KARET", -5.5, D0 + 0.35, 49.14, 0.55, 0.14); // west crate, south face
+    stencilPlane("KARET", 151.8, D0 + 0.35, 46.24, 0.55, 0.14); // field crate, south face
+    stencilPlane("BELERANG", 5.5, D0 + 0.45, 52.19, 0.36, 0.1); // east sulfur barrel
+    stencilPlane("BELERANG", -5.5, D0 + 0.45, 53.18, 0.36, 0.1); // west sulfur barrel
+    stencilPlane("KARET", 5.5, D0 + 0.45, 44.47, 0.36, 0.1); // street-mouth barrel
+    stencilPlane("BELERANG", 4.35, D0 + 0.3, 52.46, 0.4, 0.11); // sulfur sack, south face
+    stencilPlane("KARET", 5.6, D0 + 1.25, 50.36, 0.34, 0.09); // upper rack tire, south face
+    // ---- blade shop signs jutting from the east wall (face -z, toward the street cameras):
+    // "BENGKEL" (z 49.8, shot-8/9 background) and "BELERANG" (z 53.2, shot-8 background).
+    // West-wall signs are skipped — no shot-2/3/7 camera ever frames the west wall (verified:
+    // the west wall sits >17 deg off-axis in S2a/S3a/S7a).
+    const bladeSign = (word: string, z: number) => {
+      const tex = ctex("blade_" + word, 700, 460, (g) => {
+        g.fillStyle = "#8a5a3a"; g.fillRect(0, 0, 700, 460);
+        g.fillStyle = "#f6ecd2"; g.fillRect(12, 12, 676, 436);
+        g.fillStyle = "#2e2a36"; g.font = "bold 120px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+        g.fillText(word, 350, 230);
+      });
+      const grp = new THREE.Group();
+      const core = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.64, 0.06), M.wood);
+      const face = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.6),
+        new THREE.MeshBasicMaterial({ map: tex, color: 0xe6e6e6 }));
+      face.layers.set(NOINK); face.position.z = -0.035; face.rotation.y = Math.PI;
+      // arm is LOCAL to the group (group sits at x=5.55, y=D0+2.1): from the sign's top edge to the wall at x=6.0
+      const arm = new THREE.Mesh(boxGeo(V(0, 0.33, -0.025), V(0.45, 0.38, 0.025), 0), M.iron);
+      grp.add(core, face, arm);
+      grp.position.set(5.55, D0 + 2.1, z);
+      grp.traverse((o) => { o.castShadow = true; });
+      R.add(grp);
+    };
+    bladeSign("BENGKEL", 49.8);
+    bladeSign("BELERANG", 53.2);
+    // ---- stretching worktable (shot 6 cluster): low planks table at (1.2, D0, 50.2) with rubber
+    // strips + a sulfur mound on top and a "KARET MENTAH" stencil on its south face. It is the
+    // foreground layer of the S4a/S7a/S2a wides (bottom edge, below the stove/diagram sightlines)
+    // and only its east corner peeks into the bottom edge of S6a — it never covers Goodyear (2.2, 51).
+    {
+      const top = new THREE.Mesh(boxGeo(V(0.6, D0 + 0.72, 49.8), V(1.8, D0 + 0.78, 50.6), 2), Mcrate);
+      top.castShadow = true; top.receiveShadow = true; R.add(top);
+      for (const [lx, lz] of [[0.7, 49.9], [1.7, 49.9], [0.7, 50.5], [1.7, 50.5]] as const) {
+        const leg = new THREE.Mesh(boxGeo(V(lx - 0.04, D0, lz - 0.04), V(lx + 0.04, D0 + 0.72, lz + 0.04), 0), M.wood);
+        leg.castShadow = true; R.add(leg);
+      }
+      const shelf = new THREE.Mesh(boxGeo(V(0.7, D0 + 0.25, 49.9), V(1.7, D0 + 0.29, 50.5), 0), M.wood);
+      shelf.castShadow = true; R.add(shelf);
+      for (const [sx, sz, yaw] of [[0.95, 50.05, 0.2], [1.25, 50.2, -0.15], [1.45, 50.35, 0.05]] as const) {
+        const strip = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.03, 0.12), Mrubber);
+        strip.position.set(sx, D0 + 0.8, sz); strip.rotation.y = yaw; strip.castShadow = true; R.add(strip);
+      }
+      const topSulfur = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 8), Msulfur);
+      topSulfur.position.set(1.0, D0 + 0.82, 50.4); topSulfur.scale.y = 0.5; topSulfur.castShadow = true; R.add(topSulfur);
+      stencilPlane("KARET MENTAH", 1.2, D0 + 0.45, 49.79, 0.9, 0.2);
+    }
+    // ---- ladder leaning on the east wall (5.7, 54.5), 2.3 m tall: vertical texture in the
+    // z 52-56 east cluster, background of S8a (~9 deg off-axis); out of S7a/S9a.
+    for (const rz of [54.3, 54.75]) {
+      const rail = new THREE.Mesh(beamBetween(V(5.45, D0, rz), V(5.92, D0 + 2.3, rz), 0.06), M.wood);
+      rail.castShadow = true; R.add(rail);
+    }
+    for (const ry of [0.35, 0.8, 1.25, 1.7, 2.15]) {
+      const rung = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.45), M.wood);
+      rung.position.set(5.45 + (ry / 2.3) * 0.47, D0 + ry, 54.52); rung.castShadow = true; R.add(rung);
+    }
+    // ---- bucket + broom at the west wall (z 52-56 cluster, S2a far-left edge only — the west
+    // wall is out of S3a/S7a, so this is cheap edge density for the long S2a crane shot)
+    {
+      const bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.15, 0.3, 12), M.wood);
+      bucket.position.set(-5.3, D0 + 0.15, 54.2); bucket.castShadow = true; R.add(bucket);
+      const bring = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.015, 6, 16), M.iron);
+      bring.rotation.x = Math.PI / 2; bring.position.set(-5.3, D0 + 0.26, 54.2); R.add(bring);
+      const broomStick = new THREE.Mesh(beamBetween(V(-5.35, D0 + 0.2, 54.35), V(-5.8, D0 + 1.4, 54.15), 0.035), M.wood);
+      broomStick.castShadow = true; R.add(broomStick);
+      const broomHead = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.25, 0.05), M.wood);
+      broomHead.position.set(-5.35, D0 + 0.12, 54.35); broomHead.rotation.z = 0.3; broomHead.castShadow = true; R.add(broomHead);
+    }
+    // ---- flower pops (Kenney flowers, 0.5 m): east at the rack base (S8a background colour)
+    // and west at (-5.3, 53.0) for the S2a far-left edge
+    for (const [fn, fx, fz] of [["flower_redA", 5.7, 51.9], ["flower_yellowA", 5.5, 52.1], ["flower_purpleA", 5.75, 51.6],
+      ["flower_redA", -5.3, 53.0], ["flower_yellowA", -5.15, 53.3]] as const) {
+      const fl = kitClone(kit, fn as string, 0.5);
+      if (fl) { fl.position.set(fx as number, D0, fz as number); R.add(fl); }
+    }
+    // ---- rope coil (z 44-48 east cluster, shot-9 foreground): 3 stacked hemp tori at (4.9, 48.2),
+    // low (0.32 m) so it reads as a foreground blob at the bottom of S9a/S8a, 1.17 m east of the
+    // camera->Goodyear sightline — never covering him.
+    {
+      const Mrope = lam("rope", () => ({ color: "#b99a6a" }));
+      for (const [rr, ry] of [[0.28, 0.07], [0.24, 0.2], [0.2, 0.32]] as const) {
+        const coil = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.07, 8, 24), Mrope);
+        coil.rotation.x = Math.PI / 2; coil.position.set(4.9, D0 + ry, 48.2); coil.castShadow = true; coil.receiveShadow = true; R.add(coil);
+      }
+    }
 
     // water: its own mesh so the ripples can drift
     // river: depression-angle gradient + sparse marks (textures.md 5.2 #4), sun visibility captured for the bridge shadow
@@ -506,7 +898,7 @@ export class World {
     }
     const n = Math.hypot(fx, fz) || 1; fx /= n; fz /= n;
     const ss = s as ShotDef & { sunAz?: number; sunEl?: number };
-    const az = THREE.MathUtils.degToRad(ss.sunAz ?? SUN_SHOT[id]?.az ?? L.az), el = THREE.MathUtils.degToRad(ss.sunEl ?? SUN_SHOT[id]?.el ?? L.el);
+    const az = THREE.MathUtils.degToRad(ss.sunAz ?? L.az), el = THREE.MathUtils.degToRad(ss.sunEl ?? L.el);
     const hx = fx * Math.cos(az) - fz * Math.sin(az), hz = fz * Math.cos(az) + fx * Math.sin(az); // screen right = (-fz, fx)
     v = new THREE.Vector3(hx * Math.cos(el), Math.sin(el), hz * Math.cos(el)).normalize();
     this.sunCache.set(id, v);

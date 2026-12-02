@@ -7,7 +7,7 @@ import * as THREE from "three";
 import {
   Pen, bodyFront, bodySide, GOODYEAR, MRS_GOODYEAR, HELPER, KID, townsfolk,
   fxBurst, fxStars, fxCreak, fxRing, fxBlob, fxShadow, fxContact,
-  fxRubber, fxSulfur, fxFlame, fxWheel, fxCross,
+  fxRubber, fxSulfur, fxFlame, fxWheel, fxCross, fxCoin,
   Outfit, Expr, FrontOpts, SideOpts,
 } from "./toon";
 import {
@@ -241,15 +241,19 @@ export const stage = (id: number, t: number, b: BridgeState, cam: CamInfo): Stag
   const WIFE: Who = { i: 3, o: MRS_GOODYEAR, okey: "wife" };
   const KIDW: Who = { i: 4, o: KID, okey: "kid" };
   if (id === 1) { // HOOK: golden grove — Goodyear + helper, hook paradox ("bukannya meleleh", t 2.54; "Itulah", t 4.96)
-    stand(cam, t, out, G, 179, 70, t < 2.54 ? "neutral" : "pained");
+    stand(cam, t, out, G, 179, 70, "pained"); // MENGULENI karet mentah lengket: strain sepanjang shot
     stand(cam, t, out, HELP, 181.6, 70.6, t < 4.96 ? "grin" : "nervous");
     out.fx.push({ key: "rubber-held", cw: 300, ch: 300, draw: fxRubber, x: 179.9, y: D0 + 1.0, z: 69.9, w: 0.5, h: 0.5 });
+    out.fx.push({ key: "rubber-drip", cw: 300, ch: 300, draw: fxRubber, x: 179.9, y: D0 + 0.75, z: 69.9, w: 0.28, h: 0.55 }); // tetesan karet lengket memanjang ke bawah
   } else if (id === 2) { // DINGIN: Goodyear holds the stiff cracked rubber (mengeras t 13.46, retak t 14.30)
     stand(cam, t, out, G, -1.5, 50, "pained");
-    out.fx.push({ key: "rubber-stiff", cw: 300, ch: 300, draw: fxRubber, x: -1.5, y: D0 + 1.0, z: 50, w: 0.5, h: 0.5 });
+    // DIBANTING/dipatahkan: 2 kartu pecahan terpisah sedikit (bukan 1 gumpalan utuh)
+    out.fx.push({ key: "rubber-shard1", cw: 300, ch: 300, draw: fxRubber, x: -1.7, y: D0 + 1.0, z: 50, w: 0.42, h: 0.42, rot: 0.4 });
+    out.fx.push({ key: "rubber-shard2", cw: 300, ch: 300, draw: fxRubber, x: -1.3, y: D0 + 0.95, z: 50, w: 0.4, h: 0.4, rot: -0.4 });
     if (t >= 13.46) creakFx(t, [[-1.5, D0 + 2.0, 50]], out, 0.5);
   } else if (id === 3) { // 5 TAHUN: mixing at the bench; bankrupt (t 20.06) -> poor family (t 21.14)
-    stand(cam, t, out, G, -3.5, 51.5, t < 20.06 ? "neutral" : t < 21.14 ? "nervous" : "pained");
+    stand(cam, t, out, G, -3.5, 51.5, t < 21.14 ? "nervous" : "pained"); // menghitung koin kosong: nervous sejak awal shot
+    if (t < 20.06) out.fx.push({ key: "coin-count", cw: 300, ch: 300, draw: fxCoin, x: -3.0, y: D0 + 1.1, z: 51.4, w: 0.25, h: 0.25 }); // koin di tangan (fxCoin sudah ada di toon.ts)
     out.fx.push({ key: "rubber-bench", cw: 300, ch: 300, draw: fxRubber, x: -3.2, y: D0 + 1.05, z: 51.5, w: 0.42, h: 0.42 });
     out.fx.push({ key: "sulfur-bench", cw: 300, ch: 300, draw: fxSulfur, x: -3.9, y: D0 + 1.0, z: 51.2, w: 0.4, h: 0.4 });
     out.fx.push({ key: "rubber-fail1", cw: 300, ch: 300, draw: fxRubber, x: -4.3, y: D0 + 0.4, z: 52.3, w: 0.36, h: 0.36 });
@@ -282,6 +286,8 @@ export const stage = (id: number, t: number, b: BridgeState, cam: CamInfo): Stag
     stand(cam, t, out, G, 2.2, 51, "grin");
     // the card is stretched wide + short: the lump visibly elongates between his hands
     out.fx.push({ key: "rubber-stretch", cw: 300, ch: 300, draw: fxRubber, x: 2.2, y: D0 + 1.35, z: 51, w: 0.95, h: 0.32 });
+    // GAG tanpa kata: karet menempel di sepatu seperti permen karet (strand vertikal di kaki)
+    out.fx.push({ key: "rubber-shoe", cw: 300, ch: 300, draw: fxRubber, x: 2.2, y: D0 + 0.15, z: 51, w: 0.22, h: 0.5 });
   } else if (id === 7) { // VULKANISASI: Goodyear lifts the rubber high ("vulkanisasi" t 38.44; year card via Bridge.tsx)
     stand(cam, t, out, G, -1.5, 50, t < 38.44 ? "grin" : "laugh");
     if (t >= 38.44) {
@@ -291,8 +297,8 @@ export const stage = (id: number, t: number, b: BridgeState, cam: CamInfo): Stag
         out.fx.push({ key: `goldburst${u}`, cw: 500, ch: 500, draw: (p) => fxBurst(p, u), x: -1.5, y: D0 + 2.15, z: 50, w: 0.8, h: 0.8 });
       }
     }
-    stand(cam, t, out, HELP, 1.2, 51.5, "grin");
-    stand(cam, t, out, WIFE, -3.5, 51.5, "smile");
+    stand(cam, t, out, HELP, 0.3, 51.2, "grin"); // v2: (1.2,51.5) -> (0.3,51.2) — masuk frame S7b
+    stand(cam, t, out, WIFE, -2.6, 51.3, "smile"); // v2: (-3.5,51.5) -> (-2.6,51.3) — masuk frame S7b
   } else if (id === 8) { // 1844 + KOREKSI: patent (year card via Bridge.tsx), then he NEVER invented the tire — red X over the wheel (42.76-44.08)
     stand(cam, t, out, G, 2, 49, t < 42.76 ? "grin" : "stern");
     out.fx.push({ key: "wheel", cw: 400, ch: 400, draw: fxWheel, x: 6.5, y: D0 + 1.0, z: 47.5, w: 1.1, h: 1.1 });
@@ -302,13 +308,16 @@ export const stage = (id: number, t: number, b: BridgeState, cam: CamInfo): Stag
     stand(cam, t, out, HELP, 1.2, 51.5, "grin");
     stand(cam, t, out, WIFE, -3.5, 51.5, "smile");
   } else if (id === 9) { // DUNLOP 1888: the pneumatic tire arrives decades later ("Ban angin" t 44.84); Goodyear softens at the "tapi" pivot (t 50.24)
-    stand(cam, t, out, G, 2, 49, t < 50.24 ? "stern" : "smile");
+    stand(cam, t, out, G, 3, 49, t < 50.24 ? "stern" : "smile"); // v2: (2,49) -> (3,49)
+    // DUNLOP MEMASANG ban ke sepeda: karakter kedua di samping Goodyear + ban kecil di tangannya
+    stand(cam, t, out, { i: 5, o: townsfolk(2), okey: "dunlop" }, 4.6, 49.5, "grin");
+    out.fx.push({ key: "wheel-dunlop", cw: 400, ch: 400, draw: fxWheel, x: 4.9, y: D0 + 1.0, z: 49.3, w: 0.55, h: 0.55 });
     out.fx.push({ key: "wheel", cw: 400, ch: 400, draw: fxWheel, x: 6.5, y: D0 + 1.0, z: 47.5, w: 1.1, h: 1.1 });
   } else if (id === 10) { // TWIST: Goodyear laughs in the grove — "fondasi roda dunia"
     stand(cam, t, out, G, 178, 70, "laugh");
     stand(cam, t, out, HELP, 181.5, 70.5, "laugh");
-    stand(cam, t, out, { i: 30, o: townsfolk(1), okey: "f1" }, 175, 68, "smile");
-    stand(cam, t, out, { i: 31, o: townsfolk(4), okey: "f4" }, 184, 68.5, "smile");
+    stand(cam, t, out, { i: 30, o: townsfolk(1), okey: "f1" }, 176.5, 68, "smile"); // v2: 175 -> 176.5 (rapat, S10b)
+    stand(cam, t, out, { i: 31, o: townsfolk(4), okey: "f4" }, 182.5, 68.5, "smile"); // v2: 184 -> 182.5 (rapat, S10b)
   }
   return out;
 };
