@@ -11,7 +11,7 @@
 # ANGLE/Vulkan T4) TIDAK dipakai di sini.
 #
 # Cara pakai:
-#   1. Push repo ini (termasuk src/videos/karet-ban/ + workflow ini) ke main.
+#   1. Push repo ini (termasuk src/videos/karet-ban/ + workflow ini) ke master.
 #   2. Tab Actions > "Render KaretBanShort chunks" > Run workflow > mode: test
 #      dulu (30 frame pertama — membuktikan KaretBanShort jalan di runner).
 #   3. Kalau test lolos, Run workflow > mode: full — 10 job paralel, satu per
@@ -19,7 +19,7 @@
 #   4. Download 10 artifact karet-ban-p*.zip, taruh di out/karet-ban/frames-*/,
 #      rakit mp4 bisu dengan ffmpeg lalu mux audio/mix.wav di VM.
 #
-# Rentang (semua frame 3D, dihitung dari TOTAL=1875): p01 0-187 | p02 188-375 | p03 376-563 | p04 564-751 | p05 752-939 | p06 940-1127 | p07 1128-1315 | p08 1316-1503 | p09 1504-1691 | p10 1692-1874.
+# Rentang (semua frame 3D, dihitung dari TOTAL=1921): p01 0-192 | p02 193-385 | p03 386-578 | p04 579-771 | p05 772-964 | p06 965-1157 | p07 1158-1350 | p08 1351-1543 | p09 1544-1736 | p10 1737-1920.
 #
 # Kualitas: jpegQuality 85 per frame (pola FOMO). Estimasi artifact total
 # ~300-380 MB (1921 frame 1080x1920), di bawah jatah 500 MB akun Free.
