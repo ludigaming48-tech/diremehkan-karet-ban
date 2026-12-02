@@ -169,7 +169,7 @@ const LEAD = 2 / FPS;
 /** eyelid 0 open .. 1 shut. Reference: gaps 0.5-2.3 s, 4-frame blink half / shut / shut / half, plus a blink across
  *  every expression swap (the shut frames hide the swap) */
 const LID = [0.5, 1, 1, 0.5];
-const SWAPS: Record<number, number[]> = { 1: [1.48, 5.1], 2: [10.04], 3: [18.18, 19.84], 4: [23.1], 5: [28.48], 6: [34.34], 7: [37.66], 8: [45.7], 9: [49.96, 54.86], 10: [60.34] };
+const SWAPS: Record<number, number[]> = { 1: [2.54, 4.96], 2: [13.46], 3: [20.06, 21.14], 4: [24.28], 5: [26.82, 30.68], 6: [32.8], 7: [38.44], 8: [42.76], 9: [44.84, 50.24], 10: [52.64] };
 const lidAt = (t: number, i: number, swaps: number[] = []) => {
   const f = Math.round(t * FPS);
   for (const ts of swaps) { const k = f - Math.round((ts - LEAD) * FPS) + 1; if (k >= 0 && k < 4) return LID[k]; }
@@ -240,28 +240,28 @@ export const stage = (id: number, t: number, b: BridgeState, cam: CamInfo): Stag
   const HELP: Who = { i: 2, o: HELPER, okey: "helper" };
   const WIFE: Who = { i: 3, o: MRS_GOODYEAR, okey: "wife" };
   const KIDW: Who = { i: 4, o: KID, okey: "kid" };
-  if (id === 1) { // HOOK: golden grove — Goodyear + helper, sticky rubber lump ("barang yang menyebalkan", t 1.48)
-    stand(cam, t, out, G, 179, 70, t < 1.48 ? "neutral" : "pained");
-    stand(cam, t, out, HELP, 181.6, 70.6, t < 5.1 ? "grin" : "nervous");
+  if (id === 1) { // HOOK: golden grove — Goodyear + helper, hook paradox ("bukannya meleleh", t 2.54; "Itulah", t 4.96)
+    stand(cam, t, out, G, 179, 70, t < 2.54 ? "neutral" : "pained");
+    stand(cam, t, out, HELP, 181.6, 70.6, t < 4.96 ? "grin" : "nervous");
     out.fx.push({ key: "rubber-held", cw: 300, ch: 300, draw: fxRubber, x: 179.9, y: D0 + 1.0, z: 69.9, w: 0.5, h: 0.5 });
-  } else if (id === 2) { // DINGIN: Goodyear holds the stiff cracked rubber (mengeras t 10.04, retak t 10.68)
+  } else if (id === 2) { // DINGIN: Goodyear holds the stiff cracked rubber (mengeras t 13.46, retak t 14.30)
     stand(cam, t, out, G, -1.5, 50, "pained");
     out.fx.push({ key: "rubber-stiff", cw: 300, ch: 300, draw: fxRubber, x: -1.5, y: D0 + 1.0, z: 50, w: 0.5, h: 0.5 });
-    if (t >= 10.04) creakFx(t, [[-1.5, D0 + 2.0, 50]], out, 0.5);
-  } else if (id === 3) { // 5 TAHUN: mixing at the bench; bankrupt (t 18.18) -> poor family (t 19.84)
-    stand(cam, t, out, G, -3.5, 51.5, t < 18.18 ? "neutral" : t < 19.84 ? "nervous" : "pained");
+    if (t >= 13.46) creakFx(t, [[-1.5, D0 + 2.0, 50]], out, 0.5);
+  } else if (id === 3) { // 5 TAHUN: mixing at the bench; bankrupt (t 20.06) -> poor family (t 21.14)
+    stand(cam, t, out, G, -3.5, 51.5, t < 20.06 ? "neutral" : t < 21.14 ? "nervous" : "pained");
     out.fx.push({ key: "rubber-bench", cw: 300, ch: 300, draw: fxRubber, x: -3.2, y: D0 + 1.05, z: 51.5, w: 0.42, h: 0.42 });
     out.fx.push({ key: "sulfur-bench", cw: 300, ch: 300, draw: fxSulfur, x: -3.9, y: D0 + 1.0, z: 51.2, w: 0.4, h: 0.4 });
     out.fx.push({ key: "rubber-fail1", cw: 300, ch: 300, draw: fxRubber, x: -4.3, y: D0 + 0.4, z: 52.3, w: 0.36, h: 0.36 });
     out.fx.push({ key: "rubber-fail2", cw: 300, ch: 300, draw: fxRubber, x: -2.6, y: D0 + 0.35, z: 52.6, w: 0.36, h: 0.36 });
-    stand(cam, t, out, WIFE, -1, 52, t < 19.84 ? "nervous" : "pained");
+    stand(cam, t, out, WIFE, -1, 52, t < 21.14 ? "nervous" : "pained");
     stand(cam, t, out, KIDW, 0.6, 52.5, "nervous", 0.72);
-  } else if (id === 4) { // 1839: the accident at the stove ("kecelakaan" t 23.1; year card via Bridge.tsx)
-    stand(cam, t, out, G, 2.2, 51, t < 23.1 ? "neutral" : "shock");
+  } else if (id === 4) { // STOVE: the accident approach ("Lalu suatu hari" t 24.28; year card via Bridge.tsx)
+    stand(cam, t, out, G, 2.2, 51, t < 24.28 ? "neutral" : "shock");
     out.fx.push({ key: "flame", cw: 300, ch: 400, draw: (p) => fxFlame(p, t), x: 3.2, y: D0 + 1.0, z: 52.5, w: 0.55, h: 0.73 });
     out.fx.push({ key: "sulfur-stove", cw: 300, ch: 300, draw: fxSulfur, x: 2.6, y: D0 + 1.15, z: 52.5, w: 0.38, h: 0.38 });
-  } else if (id === 5) { // JATUH: the sulfur-mixed lump drops onto the hot stove (28.48-29.16 s), then bursts
-    stand(cam, t, out, G, 2.2, 51, "shock");
+  } else if (id === 5) { // JATUH + "Ternyata tidak": the sulfur-mixed lump drops onto the hot stove (26.82-27.14 s), then bursts; shock turns to a grin at "Ternyata" (t 30.68)
+    stand(cam, t, out, G, 2.2, 51, t < 30.68 ? "shock" : "grin");
     const u = dropU(t);
     if (t < DROP1) {
       const y = D0 + 2.3 - u * 1.15, x = 2.6 + u * 0.6;
@@ -274,35 +274,36 @@ export const stage = (id: number, t: number, b: BridgeState, cam: CamInfo): Stag
       const u2 = q((t - DROP1) / 0.6, 30);
       out.fx.push({ key: `heatburst${u2}`, cw: 500, ch: 500, draw: (p) => fxBurst(p, u2), x: 3.2, y: D0 + 1.3, z: 52.5, w: 0.9, h: 0.9 });
     }
-  } else if (id === 6) { // TERNYATA TIDAK: he expected melt — shock turns to a grin at "Ternyata" (t 34.34)
-    stand(cam, t, out, G, 2.2, 51, t < 34.34 ? "shock" : "grin");
-    out.fx.push({ key: "rubber-intact", cw: 300, ch: 300, draw: fxRubber, x: 3.2, y: D0 + 1.2, z: 52.5, w: 0.45, h: 0.45 });
-    if (t >= 34.34 && t < 35.0) {
-      const u = q((t - 34.34) / 0.66, 30);
+    if (t >= 30.68 && t < 31.34) {
+      const u = q((t - 30.68) / 0.66, 30);
       out.fx.push({ key: `stars${u}`, cw: 420, ch: 210, draw: (p) => fxStars(p, u), x: 2.2, y: D0 + 2.3, z: 51, w: 0.9, h: 0.45 });
     }
-  } else if (id === 7) { // LENTUR: Goodyear stretches the rubber — hard, yet flexible, not sticky, no cracks
+  } else if (id === 6) { // LENTUR: Goodyear stretches the rubber — hard, yet flexible, not sticky, no cracks
     stand(cam, t, out, G, 2.2, 51, "grin");
     // the card is stretched wide + short: the lump visibly elongates between his hands
     out.fx.push({ key: "rubber-stretch", cw: 300, ch: 300, draw: fxRubber, x: 2.2, y: D0 + 1.35, z: 51, w: 0.95, h: 0.32 });
-  } else if (id === 8) { // VULKANISASI + 1844: Goodyear lifts the rubber high ("Vulkanisasi" t 45.7; year card via Bridge.tsx)
-    stand(cam, t, out, G, -1.5, 50, t < 45.7 ? "grin" : "laugh");
-    if (t >= 45.7) {
+  } else if (id === 7) { // VULKANISASI: Goodyear lifts the rubber high ("vulkanisasi" t 38.44; year card via Bridge.tsx)
+    stand(cam, t, out, G, -1.5, 50, t < 38.44 ? "grin" : "laugh");
+    if (t >= 38.44) {
       out.fx.push({ key: "rubber-lift", cw: 300, ch: 300, draw: fxRubber, x: -1.5, y: D0 + 2.15, z: 50, w: 0.42, h: 0.42 });
-      if (t < 46.3) {
-        const u = q((t - 45.7) / 0.6, 30);
+      if (t < 39.04) {
+        const u = q((t - 38.44) / 0.6, 30);
         out.fx.push({ key: `goldburst${u}`, cw: 500, ch: 500, draw: (p) => fxBurst(p, u), x: -1.5, y: D0 + 2.15, z: 50, w: 0.8, h: 0.8 });
       }
     }
     stand(cam, t, out, HELP, 1.2, 51.5, "grin");
     stand(cam, t, out, WIFE, -3.5, 51.5, "smile");
-  } else if (id === 9) { // KOREKSI: he NEVER invented the tire — red X over the wheel (49.96-51.36),
-    // then the wheel alone ("ban angin" t 52.04); Goodyear softens at the "tapi" pivot (t 54.86)
-    stand(cam, t, out, G, 2, 49, t < 54.86 ? "stern" : "smile");
+  } else if (id === 8) { // 1844 + KOREKSI: patent (year card via Bridge.tsx), then he NEVER invented the tire — red X over the wheel (42.76-44.08)
+    stand(cam, t, out, G, 2, 49, t < 42.76 ? "grin" : "stern");
     out.fx.push({ key: "wheel", cw: 400, ch: 400, draw: fxWheel, x: 6.5, y: D0 + 1.0, z: 47.5, w: 1.1, h: 1.1 });
-    if (t >= 49.96 && t < 51.36) {
+    if (t >= 42.76 && t < 44.08) {
       out.fx.push({ key: "wheel-x", cw: 400, ch: 400, draw: fxCross, x: 6.5, y: D0 + 1.0, z: 47.5, w: 1.0, h: 1.0 });
     }
+    stand(cam, t, out, HELP, 1.2, 51.5, "grin");
+    stand(cam, t, out, WIFE, -3.5, 51.5, "smile");
+  } else if (id === 9) { // DUNLOP 1888: the pneumatic tire arrives decades later ("Ban angin" t 44.84); Goodyear softens at the "tapi" pivot (t 50.24)
+    stand(cam, t, out, G, 2, 49, t < 50.24 ? "stern" : "smile");
+    out.fx.push({ key: "wheel", cw: 400, ch: 400, draw: fxWheel, x: 6.5, y: D0 + 1.0, z: 47.5, w: 1.1, h: 1.1 });
   } else if (id === 10) { // TWIST: Goodyear laughs in the grove — "fondasi roda dunia"
     stand(cam, t, out, G, 178, 70, "laugh");
     stand(cam, t, out, HELP, 181.5, 70.5, "laugh");

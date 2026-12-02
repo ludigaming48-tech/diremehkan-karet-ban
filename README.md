@@ -1,6 +1,6 @@
 # karet-ban — serial "Yang Diremehkan, Ternyata…"
 
-Komposisi: `KaretBanShort` (Remotion 4 + Three.js, 1080×1920, 30 fps, 1921 frame = 64.035 dtk).
+Komposisi: `KaretBanShort` (Remotion 4 + Three.js, 1080×1920, 30 fps, 1742 frame = 58.036 dtk).
 Dibuat dari template Kentang v3 (`../template/`, lihat `../SETUP.md`).
 
 - Dunia 3D: `src/videos/karet-ban/` (world/paint/build/cast/lights/grade/story/words/Bridge).
@@ -16,7 +16,7 @@ Dibuat dari template Kentang v3 (`../template/`, lihat `../SETUP.md`).
    `ffmpeg -framerate 30 -i out/karet-ban/frames-%04d.jpg -i ../audio/mix.wav -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest karet-ban-final.mp4`
    (lalu loudnorm -14 LUFS seperti Kentang v3 bila perlu).
 
-## Rentang chunk (dihitung dari TOTAL=1875, bukan copy-paste Kentang)
+## Rentang chunk (dihitung dari TOTAL=1742, bukan copy-paste Kentang)
 
 | chunk | range |
 |-------|-------|

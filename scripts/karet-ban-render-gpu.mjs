@@ -1,7 +1,7 @@
 // Full render of KaretBanShort on Colab T4 (see karet-ban/colab/COLAB-RUN-BRIEF.md).
 // Usage (Colab): CHROME_EXECUTABLE=/usr/bin/google-chrome-stable REMOTION_TMP=/content/remotion-tmp \
 //   node scripts/karet-ban-render-gpu.mjs [/content/karet-ban-silent.mp4]
-// Renders 1080x1920 @30fps, 1875 frames, silent H.264 mp4; the VM muxes audio/mix.wav afterwards.
+// Renders 1080x1920 @30fps, 1742 frames, silent H.264 mp4; the VM muxes audio/mix.wav afterwards.
 import fs from "node:fs";
 import path from "node:path";
 if (process.env.REMOTION_TMP) { fs.mkdirSync(process.env.REMOTION_TMP, { recursive: true }); process.env.TEMP = process.env.TMP = process.env.REMOTION_TMP; }
