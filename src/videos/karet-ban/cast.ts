@@ -61,6 +61,7 @@ export class Pool {
 const blank = (() => { const c = document.createElement("canvas"); c.width = c.height = 2; return new THREE.CanvasTexture(c); })();
 export const SU = 0.00216; // metres per design unit: 1000 units = 2.16 m
 export const SU_SWING = 2.3 / 1830; // swing canvas: rope of 1830 units = 2.3 m
+export const SIGN_AT: V3 = [2.25, D0, -30.9]; // bridge sign position (karet-ban: never visible — world sets sign.visible only for id >= 14 — kept so the World constructor doesn't crash on SIGN_AT[0])
 const BODY = (() => { const g = new THREE.PlaneGeometry(600 * SU, 1000 * SU); g.translate(0, (975 - 500) * SU, 0); return g; })();
 const CARD = new THREE.PlaneGeometry(1, 1);
 /** world roots that hold actors (to find the scene's sun when world.ts does not pass it) */
