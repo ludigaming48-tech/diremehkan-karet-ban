@@ -15,11 +15,11 @@ export type LightPreset = {
 export const LIGHTS: Record<"day" | "golden" | "night", LightPreset> = {
   day: {
     az: 75, el: 32, // low enough for long contact shadows like the Aisne photo (was 48: noon-flat, near-no shadow)
-    lit: [1.58, 1.5, 1.33], shade: [0.3, 0.29, 0.36], lift: [0.05, 0.06, 0.11], lambert: 0.35, sideK: 0.84, term: 0.2,
+    lit: [1.66, 1.58, 1.40], shade: [0.3, 0.29, 0.36], lift: [0.05, 0.06, 0.11], lambert: 0.35, sideK: 0.84, term: 0.2, // R9 W9A: lit +5.1/+5.3/+5.3% (ending +~1.4 lum; shade/lift DIAM — grove edge s1-240 margin cuma 0,24pp)
     charTint: [1.0, 0.94, 0.92], charShade: 0.86, charGrad: 0.07, bodyGrad: 0.2, sideTint: [0.92, 0.90, 0.96],
     blob: [0.62, 0.58, 0.58], actorShadow: false,
-    top: "#3e7fd2", hor: "#b8d0ec", skyCurve: [0.0, 0.5, 0.6], fog: "#c2dce9", fogNear: 30, fogFar: 360, sunDisc: "#000000", // C1 3 Des: fogNear 20->30, fogFar 260->360 (de-haze: pohon bukit SE ~210-230 m dari kamera grove tadinya 79-88% fog -> kini 54-61%; hero tree 47-79 m 11-25% -> 5-15%; subjek jalanan <=30 m tetap 0%)
-    sunCol: "#fff3e0", sunI: 2.5, sky: "#dcecff", ground: "#b49a78", hemiI: 0.7,
+    top: "#3e7fd2", hor: "#b8d0ec", skyCurve: [0.0, 0.5, 0.6], fog: "#c9dff0", fogNear: 30, fogFar: 360, sunDisc: "#000000", // R9 W9A: fog #c2dce9->#c9dff0 (bukit 210-230 m ~55% fog -> sedikit lebih terang; top/hor/skyCurve TIDAK diubah — grep: tidak dikonsumsi di mana pun, hanya LOOK.sky yang dipakai sky dome)
+    sunCol: "#fff3e0", sunI: 2.65, sky: "#dcecff", ground: "#b49a78", hemiI: 0.73, // R9 W9A: sunI 2.5->2.65 (+6%, unpatched mats), hemiI 0.7->0.73 (+4%)
     bias: -0.00025, normalBias: 0.015,
   },
   golden: {
@@ -53,12 +53,12 @@ export type WorldLook = {
 };
 export const LOOK: Record<"day" | "golden" | "night", WorldLook> = {
   day: {
-    // Lichères photo, median-measured: horizon #c2dce9, mid #82b5e8, top #5a9be0 (was deep #3373cc: cartoon-blue)
-    sky: { c: ["#c2dce9", "#a9c9e8", "#82b5e8", "#63a2e0", "#5a9be0"], e: [0, 3, 8, 16, 40] },
+    // R9 W9A: tiap stop +~4-6%/kanal (langit ending ~28% frame, mean langit ~190 -> +~2 lum mean; top paling gelap dinaikkan paling banyak)
+    sky: { c: ["#c9e1f0", "#b1d0ec", "#8abcec", "#6ca8e4", "#64a2e4"], e: [0, 3, 8, 16, 40] },
     water: { near: "#22a7b6", mid: "#167fb2", far: "#1a5596", crest: "#7ddfe8", trough: "#0e4a80", glint: "#ffffff", shade: [0.5, 0.56, 0.72] },
     cloud: { lit: "#fbf8f1", mid: "#e1e5f3", shade: "#c3cbe9" },
     bounce: [0, 0, 0],
-    sat: 0.92, // was 1.08: pushed the lime grass into neon; photo palette is desaturated olive
+    sat: 0.95, // R9 W9A: was 0.92 (cf ending +~1; masih jauh di bawah 1.08 yang dulu bikin rumput neon)
   },
   golden: {
     // sunset, not dusk: #ffd08a horizon, peach/orange through ~10 deg, warm rose at 20, muted warm mauve only near the top

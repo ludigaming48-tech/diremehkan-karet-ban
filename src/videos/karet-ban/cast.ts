@@ -8,7 +8,7 @@ import {
   Pen, bodyFront, bodySide, GOODYEAR, MRS_GOODYEAR, HELPER, KID, townsfolk,
   fxBurst, fxStars, fxCreak, fxRing, fxBlob, fxShadow, fxContact,
   fxRubber, fxRubberDrip, fxRubberLift, fxPressPatch, fxHandOnTire, fxSulfur, fxFlame, fxPour, fxMolten, fxWheel, fxCross, fxCoin, fxSplash,
-  fxBunting, fxCrates, fxBarrels, fxAwning,
+  fxBunting, fxAwning, mul, mix,
   Outfit, Expr, FrontOpts, SideOpts,
 } from "./toon";
 import {
@@ -220,6 +220,162 @@ const blob = (out: Stage, x: number, y: number, z: number, sc = 1, k = 1) => {
     w: 0.62 * sc, h: 0.48 * sc, flat: true, rot }); // was 0.52 x 0.40: contact pool too small to ground the feet (bridge element-100)
 };
 
+// ---------------- R9C WOOD — gambar ulang peti/barel sebagai KAYU (cast.ts SAJA) ----------------
+// Anotasi L (press/twist R8): peti/barel toon.ts terbaca "dinding kotak warna datar ber-X".
+// toon.ts FENCE TERTUTUP di R9 — gambar ulang dilakukan DI SINI sebagai draw-function lokal
+// (Pen + mul/mix dari toon.ts), lalu semua call-site `draw: fxCrates/fxBarrels` dialihkan.
+// Aturan: kanvas SAMA (peti 400x400, tong 360x300), posisi/ukuran kartu TIDAK berubah (fix R8),
+// warna cat TETAP jenuh (merah/biru/kuning — peti dicat warna-warni itu MASUK AKAL, koreksi L 14:49).
+// Yang berubah = STRUKTUR KAYU yang terbaca di skala layar (kartu 0.9-1.4 m -> ~120-180 px layar;
+// detail 4px kanvas toon.ts = ~1.2px layar = tak terlihat; detail baru >=5-8px kanvas):
+// peti = 4 papan horizontal bertint beda + celah gelap 8px + serat wavy panjang + bingkai tepi
+// + paku + bekas pakai; X diagonal DIHAPUS (itulah yang membuat "dinding ber-X").
+// Tong = 5 papan vertikal bertint beda + celah 5px + serat vertikal + hoop lebar + keling
+// + tutup berpapan + sumbat. Stensil = cap cincin+tetes (bukan teks: shim raster tak punya
+// fillText; bentuk ini terbaca sebagai cap/stempel di skala layar).
+type P2c = [number, number];
+const rnd9c = (seed: number, k: number) => { const x = Math.sin(seed * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
+const inside9c = (pts: P2c[], x: number, y: number): boolean => {
+  let ins = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, yi] = pts[i], [xj, yj] = pts[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) ins = !ins;
+  }
+  return ins;
+};
+/** grain kasar R9C: blok 4px (bukan speckle 2px toon.ts — tak terlihat di skala layar), amp +-22%
+ *  (R9C-b: 18% -> 22% — tambah variansi warna tanpa kembali ke speckle halus) */
+const grain9c = (p: Pen, pts: P2c[], base: string, seed: number, step = 4, size = 4, amp = 0.22) => {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [x, y] of pts) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  let k = 0;
+  for (let y = Math.floor(y0); y < y1; y += step)
+    for (let x = Math.floor(x0); x < x1; x += step) {
+      if (!inside9c(pts, x + size / 2, y + size / 2)) continue;
+      k++;
+      const f = (v: number) => 1 - amp + rnd9c(seed, k * 3 + v) * 2 * amp;
+      p.poly([[x, y], [x + size, y], [x + size, y + size], [x, y + size]], mul(base, [f(0), f(1), f(2)]), 0);
+    }
+};
+/** serat kayu wavy PANJANG mengikuti arah papan — pengganti speckle untuk "kayu" */
+const fiber9c = (p: Pen, x0: number, y0: number, x1: number, y1: number, col: string, w: number, seed: number, wob = 3) => {
+  const pts: P2c[] = [];
+  for (let i = 0; i <= 9; i++) {
+    const t = i / 9;
+    pts.push([x0 + (x1 - x0) * t, y0 + (y1 - y0) * t + (rnd9c(seed, i) - 0.5) * 2 * wob]);
+  }
+  p.stroke(pts, w, col);
+};
+/** rounded-rect sebagai daftar titik (rrect toon.ts privat — salinan algoritma) */
+const rrect9c = (x0: number, y0: number, x1: number, y1: number, r: number, n = 6): P2c[] => {
+  const pts: P2c[] = [];
+  const rad9 = (d: number) => (d * Math.PI) / 180;
+  for (const [cx, cy, a] of [[x1 - r, y0 + r, -90], [x1 - r, y1 - r, 0], [x0 + r, y1 - r, 90], [x0 + r, y0 + r, 180]] as const)
+    for (let i = 0; i <= n; i++) pts.push([cx + r * Math.cos(rad9(a + (90 * i) / n)), cy + r * Math.sin(rad9(a + (90 * i) / n))]);
+  return pts;
+};
+/** satu peti kayu dicat: 4 papan horizontal bertint beda + celah gelap + bingkai tepi + paku + bekas pakai.
+ *  R9C-b: SEMUA bagian gelap DITINT ke warna dasar peti (bukan cokelat/hitam netral) — sim R9C
+ *  membuktikan cokelat netral membunuh colorful (NEW-CONTROL cf -4,0 press): celah/bingkai
+ *  gelap-merah di peti merah (dst.) tetap terbaca GELAP via kontras luminansi, tapi menyimpan
+ *  chroma (rg besar) sehingga colorful tidak jatuh. Struktur kayu dipertahankan penuh. */
+const crateWood9c = (p: Pen, x0: number, y0: number, w: number, h: number, base: string, seed: number) => {
+  const rect: P2c[] = [[x0, y0], [x0 + w, y0], [x0 + w, y0 + h], [x0, y0 + h]];
+  const dark = mix(base, "#000000", 0.6); // celah: bayangan antar-papan, tetap se-hue
+  const frame = mix(base, "#000000", 0.38); // bingkai tepi: kayu gelap se-hue (dulu #5a3b22 netral)
+  const tints = [mix(base, "#ffffff", 0.16), base, mix(base, "#000000", 0.20), mix(base, "#ffffff", 0.08)];
+  const ph = h / 4;
+  for (let i = 0; i < 4; i++) {
+    const py0 = y0 + i * ph, py1 = py0 + ph;
+    const plank: P2c[] = [[x0, py0], [x0 + w, py0], [x0 + w, py1], [x0, py1]];
+    p.gradFill(plank, tints[i], mix(tints[i], "#000000", 0.25), -Math.PI * 0.75);
+    grain9c(p, plank, tints[i], seed * 10 + i);
+    fiber9c(p, x0 + 10, py0 + ph * 0.32, x0 + w - 10, py0 + ph * 0.28, mix(base, "#000000", 0.30), 4, seed * 20 + i * 2);
+    fiber9c(p, x0 + 14, py0 + ph * 0.68, x0 + w - 14, py0 + ph * 0.74, mix(base, "#000000", 0.22), 3, seed * 20 + i * 2 + 1);
+  }
+  // celah gelap antar-papan (digambar SETELAH semua papan — kalau di dalam loop, papan
+  // berikutnya menutup setengah garisnya): 8px, se-hue, terbaca di skala layar.
+  for (let i = 1; i < 4; i++)
+    p.stroke([[x0 + 2, y0 + i * ph], [x0 + w - 2, y0 + i * ph]], 8, dark);
+  // bingkai tepi (battens kayu gelap se-hue 12px) — peti kayu asli = papan + bingkai, BUKAN X.
+  p.poly([[x0, y0], [x0 + 12, y0], [x0 + 12, y0 + h], [x0, y0 + h]], frame, 2);
+  p.poly([[x0 + w - 12, y0], [x0 + w, y0], [x0 + w, y0 + h], [x0 + w - 12, y0 + h]], frame, 2);
+  p.poly([[x0, y0], [x0 + w, y0], [x0 + w, y0 + 12], [x0, y0 + 12]], frame, 2);
+  p.poly([[x0, y0 + h - 12], [x0 + w, y0 + h - 12], [x0 + w, y0 + h], [x0, y0 + h]], frame, 2);
+  // paku: kotak gelap di tiap ujung papan (di atas batten — paku menembus batten ke papan)
+  for (let i = 0; i < 4; i++) {
+    const cy = y0 + (i + 0.5) * ph;
+    for (const cx of [x0 + 6, x0 + w - 6])
+      p.poly([[cx - 4, cy - 4], [cx + 4, cy - 4], [cx + 4, cy + 4], [cx - 4, cy + 4]], "#2e2a36", 0);
+  }
+  // bekas pakai: 2 goresan terang (cat terkelupas) + 1 sudut chip gelap se-hue
+  p.stroke([[x0 + w * 0.2, y0 + h * 0.55], [x0 + w * 0.45, y0 + h * 0.48]], 5, mix(base, "#ffffff", 0.38));
+  p.stroke([[x0 + w * 0.6, y0 + h * 0.2], [x0 + w * 0.78, y0 + h * 0.26]], 4, mix(base, "#ffffff", 0.30));
+  p.poly([[x0 + w - 14, y0 + h], [x0 + w, y0 + h], [x0 + w, y0 + h - 14]], mix(base, "#000000", 0.65), 0);
+  p.poly(rect, null, 6);
+};
+/** satu tong kayu dicat: 5 papan vertikal bertint beda + celah + serat + hoop lebar + keling + tutup berpapan.
+ *  R9C-b: celah/sumbat DITINT se-hue (bukan #241a12 netral) — alasan sama seperti peti (§crateWood9c). */
+const barrelWood9c = (p: Pen, x0: number, y0: number, w: number, h: number, base: string, seed: number) => {
+  const body = rrect9c(x0, y0, x0 + w, y0 + h, 14);
+  const dark = mix(base, "#000000", 0.6);
+  const tints = [mix(base, "#ffffff", 0.16), base, mix(base, "#000000", 0.20), mix(base, "#ffffff", 0.08), mix(base, "#000000", 0.10)];
+  const sw = w / 5;
+  for (let i = 0; i < 5; i++) {
+    const sx0 = x0 + i * sw, sx1 = sx0 + sw;
+    const stave: P2c[] = [[sx0, y0], [sx1, y0], [sx1, y0 + h], [sx0, y0 + h]];
+    p.clip(body, () => {
+      p.poly(stave, tints[i], 0);
+      grain9c(p, stave, tints[i], seed * 10 + i);
+    });
+    fiber9c(p, sx0 + sw / 2, y0 + 40, sx0 + sw / 2 + 2, y0 + h - 12, mix(base, "#000000", 0.26), 3, seed * 20 + i);
+  }
+  // celah gelap antar-stave (SETELAH semua stave — alasan sama seperti peti)
+  for (let i = 1; i < 5; i++)
+    p.stroke([[x0 + i * sw, y0 + 30], [x0 + i * sw, y0 + h - 6]], 5, dark);
+  // highlight kiri (cahaya dari kiri — dipertahankan dari fxBarrels)
+  p.poly([[x0 + 10, y0 + 34], [x0 + 20, y0 + 34], [x0 + 20, y0 + h - 8], [x0 + 10, y0 + h - 8]], mix(base, "#ffffff", 0.35), 0);
+  // tutup atas: elips lebih terang + 3 garis papan melintang + sumbat (elips kecil, bukan dot)
+  p.ell(x0 + w / 2, y0 + 16, w / 2 - 6, 15, mix(base, "#ffffff", 0.3), 2);
+  p.ell(x0 + w / 2, y0 + 16, w / 2 - 22, 9, mix(base, "#000000", 0.15), 0);
+  for (const fx of [0.3, 0.55, 0.8])
+    p.stroke([[x0 + w * fx - 8, y0 + 8], [x0 + w * fx + 8, y0 + 24]], 3, mix(base, "#000000", 0.35));
+  p.ell(x0 + w * 0.62, y0 + 16, 7, 5, dark, 0);
+  // 2 hoop baja LEBAR (12px, dulu 9px) + highlight + keling
+  for (const hy of [y0 + h * 0.3, y0 + h * 0.72]) {
+    p.band([[x0 + 2, hy], [x0 + w - 2, hy]], "#3a3f4a", 12, 2);
+    p.stroke([[x0 + 4, hy - 7], [x0 + w - 4, hy - 7]], 2, "#8a8f9a");
+    for (const rx of [x0 + w * 0.25, x0 + w * 0.75])
+      p.poly([[rx - 3, hy - 3], [rx + 3, hy - 3], [rx + 3, hy + 3], [rx - 3, hy + 3]], "#14161c", 0);
+  }
+  p.poly(body, null, 3);
+};
+/** peti kayu dicat (tata letak 3 peti SAMA seperti fxCrates — posisi/ukuran kartu tak berubah) */
+export const fxCratesWood = (p: Pen) => {
+  crateWood9c(p, 18, 200, 178, 178, "#d21f2b", 201);
+  crateWood9c(p, 204, 210, 178, 168, "#1455d9", 202);
+  crateWood9c(p, 108, 22, 184, 172, "#ffc400", 203);
+  // stensil maker-mark di peti kuning atas: cincin krem + tetes karet (cap, bukan teks)
+  p.arc(200, 108, 26, 26, 0, 360, 5, "#f5efe0");
+  p.ell(200, 108, 10, 14, "#f5efe0", 0);
+  // jerami keluar dari peti atas (dipertahankan dari fxCrates)
+  p.stroke([[150, 22], [138, 2]], 3, "#f2d06a");
+  p.stroke([[190, 22], [196, 0]], 3, "#f2d06a");
+  p.stroke([[230, 22], [244, 4]], 3, "#f2d06a");
+};
+/** tong kayu dicat (tata letak 3 tong SAMA seperti fxBarrels — posisi/ukuran kartu tak berubah) */
+export const fxBarrelsWood = (p: Pen) => {
+  barrelWood9c(p, 28, 52, 96, 218, "#d21f2b", 301);
+  barrelWood9c(p, 132, 30, 106, 248, "#1455d9", 302);
+  barrelWood9c(p, 246, 58, 92, 208, "#ffc400", 303);
+};
+/** SATU tong hijau (prop baru R9C D1d-70, 0.7x0.58): hijau = keluarga hue ke-4 di klaster tong
+ *  (merah/biru/kuning sudah ada) supaya gain colorful per area maksimal; tong dicat hijau masuk
+ *  akal di bengkel (cat + shutter hijau di fasad yang sama). */
+export const fxBarrelOneWood = (p: Pen) => {
+  barrelWood9c(p, 30, 18, 300, 264, "#0a9d4d", 401);
+};
+
 // ---------------- crowd by shot ----------------
 export type Stage = { places: Place[]; fx: FxPlace[] };
 
@@ -279,7 +435,7 @@ export const stage = (id: number, t: number, b: BridgeState, cam: CamInfo): Stag
     // R7b: peti warna di latar kompor (1,8, D0+0,5, 53,2) — solver v2-work/solve-r7b.mjs
     // v4: 0 FAIL di f751 (di balik G 27%) + f781 (di balik G 21%, pour 3%); pour780 warna
     // 97.465 -> +2.535 menuju 100k; drop814 (S5c) juga terbaca lewat kartu yang sama.
-    out.fx.push({ key: "r7b-crate-stove", cw: 400, ch: 400, draw: fxCrates, x: 1.8, y: D0 + 0.5, z: 53.2, w: 1.2, h: 1.2 }); // R7b3: 1.0->1.2
+    out.fx.push({ key: "r7b-crate-stove", cw: 400, ch: 400, draw: fxCratesWood, x: 1.8, y: D0 + 0.5, z: 53.2, w: 1.2, h: 1.2 }); // R7b3: 1.0->1.2
     if (t >= 25.23) {
       // A3 R3 wiring B4 (fxPour baru, toon.ts:1068): aliran jatuh tipis 300x400 — draw fxSulfur ->
       // (p) => fxPour(p, t) + ch 300 -> 400 (kanvas TINGGI; ch 300 memotong aliran). Anchor TETAP
@@ -298,7 +454,7 @@ export const stage = (id: number, t: number, b: BridgeState, cam: CamInfo): Stag
     }
     out.fx.push({ key: "flame-drop", cw: 300, ch: 400, draw: (p) => fxFlame(p, t), x: 3.2, y: D0 + 1.0, z: 52.5, w: 0.65, h: 0.87 });
     // R7b: peti warna yang sama (stage 4) — f815 IN area 6,8% (di balik bench 15%), f790/f805 OUT.
-    out.fx.push({ key: "r7b-crate-stove", cw: 400, ch: 400, draw: fxCrates, x: 1.8, y: D0 + 0.5, z: 53.2, w: 1.2, h: 1.2 }); // R7b3: 1.0->1.2
+    out.fx.push({ key: "r7b-crate-stove", cw: 400, ch: 400, draw: fxCratesWood, x: 1.8, y: D0 + 0.5, z: 53.2, w: 1.2, h: 1.2 }); // R7b3: 1.0->1.2
     if (t >= DROP1 && t < DROP1 + 0.6) {
       const u2 = q((t - DROP1) / 0.6, 30);
       out.fx.push({ key: `heatburst${u2}`, cw: 500, ch: 500, draw: (p) => fxBurst(p, u2), x: 3.2, y: D0 + 1.3, z: 52.5, w: 0.9, h: 0.9 });
@@ -332,7 +488,7 @@ export const stage = (id: number, t: number, b: BridgeState, cam: CamInfo): Stag
     stand(cam, t, out, HELP, 2.2, 50.6, "grin");
     out.fx.push({ key: "rubber-helper7", cw: 300, ch: 300, draw: fxRubber, x: 2.2, y: D0 + 1.1, z: 50.6, w: 0.5, h: 0.22 });
     // R7b: peti warna yang sama — f1062/f1164/f1156/f1171 IN area 0,8-1,0% (di balik boardMAIN 4%), 0 FAIL.
-    out.fx.push({ key: "r7b-crate-stove", cw: 400, ch: 400, draw: fxCrates, x: 1.8, y: D0 + 0.5, z: 53.2, w: 1.2, h: 1.2 }); // R7b3: 1.0->1.2
+    out.fx.push({ key: "r7b-crate-stove", cw: 400, ch: 400, draw: fxCratesWood, x: 1.8, y: D0 + 0.5, z: 53.2, w: 1.2, h: 1.2 }); // R7b3: 1.0->1.2
     // Wife "menunjuk diagram": CATAT JUJUR — menunjuk (pose lengan) TIDAK BISA (billboard depan);
     // didekati Wife berdiri di sisi barat papan + smile (posisi -2.6,51.3 TETAP).
     stand(cam, t, out, WIFE, -2.6, 51.3, "smile"); // v2: (-3.5,51.5) -> (-2.6,51.3) — masuk frame S7b
@@ -350,11 +506,11 @@ export const stage = (id: number, t: number, b: BridgeState, cam: CamInfo): Stag
     out.fx.push({ key: "r7b-bunting", cw: 1100, ch: 264, draw: (p) => fxBunting(p, 264), x: 2.0, y: D0 + 3.2, z: 49.0, w: 5.0, h: 1.2 }); // R7b2: h 0.9->1.2
     // R8-3: peti stage-8 1.4->0.9 (solver R8: f1320-1322 area 22.3%->9.2%, sepeda-cover 44%->3%,
     // wheel/board/G 0%; stage-9 :386 TIDAK diubah — solver: OUT di S9a/S9b, area 0%).
-    out.fx.push({ key: "r7b-crates-s", cw: 400, ch: 400, draw: fxCrates, x: 0.5, y: D0 + 0.7, z: 46.5, w: 0.9, h: 0.9 });
+    out.fx.push({ key: "r7b-crates-s", cw: 400, ch: 400, draw: fxCratesWood, x: 0.5, y: D0 + 0.7, z: 46.5, w: 0.9, h: 0.9 });
     // R8-7: tong 1.4x1.2->1.12x0.96 (-20%, KEDUA stage; solver R8: S9b union P2c+P5 10.9%->8.3%,
     // S8b 8.9%->5.7%, tanpa cover subjek. Geser utara DITOLAK solver: z 48.5 menutup G 30-36% di S8b.)
-    out.fx.push({ key: "r7b-barrels-s", cw: 360, ch: 300, draw: fxBarrels, x: 2.0, y: D0 + 0.5, z: 47.5, w: 1.12, h: 0.96 });
-    out.fx.push({ key: "r7b-barrels-e", cw: 360, ch: 300, draw: fxBarrels, x: 6.9, y: D0 + 0.5, z: 53.2, w: 1.2, h: 1.0 });
+    out.fx.push({ key: "r7b-barrels-s", cw: 360, ch: 300, draw: fxBarrelsWood, x: 2.0, y: D0 + 0.5, z: 47.5, w: 1.12, h: 0.96 });
+    out.fx.push({ key: "r7b-barrels-e", cw: 360, ch: 300, draw: fxBarrelsWood, x: 6.9, y: D0 + 0.5, z: 53.2, w: 1.2, h: 1.0 });
   } else if (id === 9) { // DUNLOP 1888: the pneumatic tire arrives decades later ("Ban angin" t 44.84); Goodyear softens at the "tapi" pivot (t 50.24)
     // A4 R5: S9b (t 44.83-46.33 = f1345-f1389) — Goodyear PINDAH ke sisi barat ban (4.1,48.3)
     // supaya tangan-timurnya (model: +0,25 m) jatuh di sisi blob press di sidewall ban.
@@ -387,13 +543,25 @@ export const stage = (id: number, t: number, b: BridgeState, cam: CamInfo): Stag
     }
     out.fx.push({ key: "r7b-bunting-top", cw: 1100, ch: 352, draw: (p) => fxBunting(p, 352), x: 0.8, y: D0 + 3.2, z: 52.5, w: 5.0, h: 1.6 });
     if (t < 46.33) {
-      out.fx.push({ key: "r7b-crates-s", cw: 400, ch: 400, draw: fxCrates, x: 0.5, y: D0 + 0.7, z: 46.5, w: 1.4, h: 1.4 });
+      out.fx.push({ key: "r7b-crates-s", cw: 400, ch: 400, draw: fxCratesWood, x: 0.5, y: D0 + 0.7, z: 46.5, w: 1.4, h: 1.4 });
       // R8-7: tong 1.4x1.2->1.12x0.96 (-20%, KEDUA stage; stage-9 :386 peti TIDAK diubah — solver: OUT di S9a/S9b).
-      out.fx.push({ key: "r7b-barrels-s", cw: 360, ch: 300, draw: fxBarrels, x: 2.0, y: D0 + 0.5, z: 47.5, w: 1.12, h: 0.96 });
+      out.fx.push({ key: "r7b-barrels-s", cw: 360, ch: 300, draw: fxBarrelsWood, x: 2.0, y: D0 + 0.5, z: 47.5, w: 1.12, h: 0.96 });
+      // R9-3 (solver v2-work/solve-r9c.mjs ronde 5-7: D1d-70, 0 FAIL di 7 frame f1322/f1360-1362/
+      // f1380-1382): SATU tong hijau kecil 0.7x0.58 di depan cobble, di kiri klaster barrels-s
+      // (tumpang 14% DARI BELAKANG — barrels-s menang depth, terbaca tong ke-4 klaster).
+      // Kartu 3.0% f1361 / 3.2% f1381, efektif ~1.75-2.05pp. GATE t<46.33 ESENSIAL (S9c:
+      // kartu 1-2 m dari kamera = raksasa; bunting tanpa gate menutup boardMAIN 32% di S9e).
+      out.fx.push({ key: "r9c-barrel-s", cw: 360, ch: 300, draw: fxBarrelOneWood, x: 2.6, y: D0 + 0.26, z: 47.2, w: 0.7, h: 0.58 });
+      // R9-3 (solver ronde 6-7: M2-buntMid, 0 FAIL, 0 sign): pita bunting baris-2 di bawah awning
+      // kanan (kanvas 1100x264 = fxBuntingTall), sliver sx[0.82,1.49] sy[0.36,0.45] f1361,
+      // ~0.4-0.7pp efektif; di S9a di balik G 17% (G menang depth). Union foreground S9b
+      // +D1d-70+M2 = 14.2%/14.3% < 15% (margin 0.7-0.8pp — TIDAK ada ruang prop ke-3; S2
+      // DITOLAK: union ~15.6% > 15%, lihat PROGRES-R9C.md §2).
+      out.fx.push({ key: "r9c-bunting-mid", cw: 1100, ch: 264, draw: (p) => fxBunting(p, 264), x: 2.0, y: D0 + 2.0, z: 51.0, w: 3.0, h: 0.72 });
     }
-    out.fx.push({ key: "r7b-barrels-e", cw: 360, ch: 300, draw: fxBarrels, x: 6.9, y: D0 + 0.5, z: 53.2, w: 1.2, h: 1.0 });
-    out.fx.push({ key: "r7b-crate-w", cw: 400, ch: 400, draw: fxCrates, x: 3.0, y: D0 + 0.45, z: 50.6, w: 0.9, h: 0.9 });
-    out.fx.push({ key: "r7b-barrel-e", cw: 360, ch: 300, draw: fxBarrels, x: 6.0, y: D0 + 0.4, z: 50.8, w: 0.9, h: 0.8 });
+    out.fx.push({ key: "r7b-barrels-e", cw: 360, ch: 300, draw: fxBarrelsWood, x: 6.9, y: D0 + 0.5, z: 53.2, w: 1.2, h: 1.0 });
+    out.fx.push({ key: "r7b-crate-w", cw: 400, ch: 400, draw: fxCratesWood, x: 3.0, y: D0 + 0.45, z: 50.6, w: 0.9, h: 0.9 });
+    out.fx.push({ key: "r7b-barrel-e", cw: 360, ch: 300, draw: fxBarrelsWood, x: 6.0, y: D0 + 0.4, z: 50.8, w: 0.9, h: 0.8 });
     out.fx.push({ key: "r7b-awning", cw: 600, ch: 240, draw: fxAwning, x: 4.7, y: D0 + 3.0, z: 54.5, w: 2.4, h: 1.0 }); // R7b3: 3.0x1.2->2.4x1.0, y+0.2 (kurangi jendela tertutup di S9c)
     // A2 (§8 #2): S9b (t 44.83-46.33) — tangan MENEKAN ban: gumpalan karet di puncak ban Dunlop
     // (5.6,48.6), subjek CU S9b dari utara. S9d (t 48.17-50.24) — VULKANISASI: api + karet meleleh

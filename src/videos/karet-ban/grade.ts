@@ -152,11 +152,15 @@ export class GradeEffect extends Effect {
 /** Presets per light (plain objects: edit / re-fit freely). */
 // Round-2 re-fit on the relit world (WORLD agent, 2026-10-31). The fitted presets above brighten (they were fitted to
 // the old dark stills) and washed the new lighting out; these are gentle S-curves at full strength instead.
-//   day: mid knot .60 for median Y' ~.57, darks pressed (.1 -> .085), a hint of violet in shadows.
+//   day: mid knot .63 for median Y' ~.57, darks pressed (.1 -> .09), a hint of violet in shadows.
+//   (R9 W9A: mid .60->.63, darks .1->.09/.28->.27, brights .835->.84/.945->.95 — lift terang ending tertarget, global.)
 //   golden: stronger S (darks .1 -> .09, mids .5 -> .54), blue-violet shadow tint, orange highlight tint, heavier vignette.
 export const GRADE_DAY2: GradeParams = {
-  ky: [0, 0.1, 0.28, 0.6, 0.835, 0.945, 1],
-  sat: [0.95, 0.95, 0.95], // was [1.0, 1.05, 1.0]: desaturate the neon out of the grade (photo palette)
+  // R9 W9A (3 Des): kurva-S sedikit lebih kuat — mid 0.6->0.63 (+~1.8 lum mean ending), darks ditekan 0.1->0.09 / 0.28->0.27
+  // (P5 -~2, P95 +~1 dari kurva saja; pelebaran P5-P95 sisanya dari langit/awan W9B), brights 0.835->0.84 / 0.945->0.95.
+  // sat mids 0.95->1.0 (cf ending +~1). Vignette TETAP [0.12, 0.45] (menekan sudut = melebarkan P5-P95).
+  ky: [0, 0.09, 0.27, 0.63, 0.84, 0.95, 1],
+  sat: [0.95, 1.0, 0.95], // was [1.0, 1.05, 1.0]: desaturate the neon out of the grade (photo palette)
   tintS: [0.01, 0.002], tintM: [0, 0], tintH: [0.006, 0],
   vig: [0.12, 0.45],
 };
