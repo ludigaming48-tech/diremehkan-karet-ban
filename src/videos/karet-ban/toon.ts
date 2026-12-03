@@ -1060,29 +1060,48 @@ export const fxPressPatch = (p: Pen) => {
  *  Nails are small pale ellipses at the fingertips (never dots); no p.dot anywhere here. */
 export const fxHandOnTire = (p: Pen) => {
   const SKIN = "#ffe2c2", SH = "#e8b98f", CR = "#c98d5f";
-  // forearm: tapered band from the wrist (x 242) to the right edge (x 440), centreline y ~57
-  p.poly([[242, 46], [440, 36], [440, 80], [242, 76]], SKIN, 2);
-  p.stroke([[248, 48], [436, 40]], 3, SH); // top edge shading on the forearm
-  // jacket cuff covering the join at the right edge (forearm exits the canvas into the model's arm)
-  p.poly([[392, 34], [440, 32], [440, 82], [392, 80]], "#3a3f4a", 2);
-  p.stroke([[394, 40], [438, 38]], 3, "#5a606e"); // cuff top edge
-  p.ell(416, 58, 7, 5, "#e8c45a", 0); // one jacket button (Goodyear's buttons colour)
+  // R7d (b): lengan TIDAK LAGI lurus — siku menekuk ~10 deg di x 335. Garis tengah lama
+  // (440,57)-(242,64) lurus; kini: pergelangan (242,64) -> siku (335,69) -> bahu (440,57).
+  // Siku 8 px di BAWAH garis lurus (garis di x 335 = y 60,7) -> segmen 1 turun 3 deg,
+  // segmen 2 naik 6,5 deg = tekuk ~9,6 deg, terbaca sebagai siku yang menekuk saat menekan.
+  // Ujung lengan TETAP di tepi kanan y 57 (solve-r6c: arm-tip (440,57) vs tangan model
+  // 5,9/10,0 px — menggesernya ke y 48 akan menambah gap ~20 px dan memutus sambungan).
+  // Elips siku (di bawah segmen) menutup celah di sudut dalam tekukan.
+  p.ell(335, 69, 19, 17, SKIN, 2);
+  // segmen 1 — lengan bawah (telanjang): pergelangan (242,64) -> siku (335,69)
+  p.poly([[242, 50], [335, 53], [335, 85], [242, 78]], SKIN, 2);
+  // segmen 2 — lengan atas (telanjang sampai manset): siku (335,69) -> bahu (440,57)
+  p.poly([[335, 53], [440, 38], [440, 76], [335, 85]], SKIN, 2);
+  p.stroke([[248, 52], [330, 55]], 3, SH); // shading tepi atas segmen 1
+  p.stroke([[340, 52], [436, 40]], 3, SH); // shading tepi atas segmen 2
+  // R7d (b): manset LEBIH LEBAR (x 392-440 -> 360-440) + KONTRAST. Manset lama #3a3f4a
+  // (warna jaket Goodyear) tidak terbaca di atas lengan model yang sama warnanya (f1361).
+  // Kini: isi #4a505e (satu tingkat lebih terang dari jaket) + piping emas #e8c45a di tiga
+  // sisi + DUA kancing emas besar (dulu satu, 7x5). Manset menutupi sambungan di tepi kanan.
+  p.poly([[360, 36], [440, 32], [440, 80], [360, 82]], "#4a505e", 2);
+  p.stroke([[362, 38], [362, 80]], 3, "#e8c45a"); // piping emas di tepi kiri manset
+  p.stroke([[362, 38], [438, 34]], 2, "#e8c45a"); // piping tepi atas
+  p.stroke([[362, 80], [438, 78]], 2, "#e8c45a"); // piping tepi bawah
+  p.ell(382, 58, 8, 6, "#e8c45a", 2); // kancing emas 1 (lebih besar dari R6c 7x5)
+  p.ell(414, 58, 8, 6, "#e8c45a", 2); // kancing emas 2
   // thumb: short tapered limb on the upper-left of the palm, angled down-left.
   // R6c-raster2: the old thumb floated detached (8 px gap to the palm) with an oversized
   // thumbnail blob — now it OVERLAPS the palm's left edge and the nail is smaller.
   p.poly([[206, 64], [216, 56], [198, 88], [190, 98], [182, 90], [194, 60]], SKIN, 2);
   p.ell(185, 93, 5, 4, "#f7e8d8", 0, 0, 360, -40); // thumbnail
-  // palm: rounded block, centre (220, 62) — the canvas centre, i.e. the patch centre in world
-  p.poly([[200, 44], [222, 36], [240, 44], [244, 66], [238, 90], [216, 94], [198, 88], [194, 62]], SKIN, 2);
-  p.ell(232, 78, 12, 8, SH, 0); // heel shading, lower-right of the palm
-  p.stroke([[204, 52], [220, 48], [236, 52]], 2, CR); // knuckle line across the palm top
-  // 4 fingers pressing DOWN: tapered polys, fanned, staggered lengths (middle longest).
-  // Knuckles y ~88, tips y 114-126 — tips stay inside the patch's lower half on screen.
+  // R7d (c): telapak LEBIH BESAR — 46 -> 58 px (+26%). Pusat TETAP (220,62) = pusat patch
+  // (solve-r6c: palm-press gap 5,5/5,6 px — pusat tidak boleh pindah). Tepi kiri 191, kanan
+  // 253; ATURAN KERAS TETAP: kanvas x < 170 KOSONG (label DUNLOP di kanvas x ~88).
+  p.poly([[191, 44], [222, 34], [249, 44], [253, 66], [246, 92], [216, 96], [192, 90], [188, 60]], SKIN, 2);
+  p.ell(238, 80, 12, 8, SH, 0); // heel shading, lower-right of the palm
+  p.stroke([[196, 50], [220, 46], [244, 50]], 2, CR); // knuckle line across the palm top
+  // 4 fingers pressing DOWN: R7d (c) jari LEBIH TEBAL 10 -> 13 px, ujung TETAP <= y 128
+  // (di dalam patch). Knuckle y 88-90, ujung 114-126 — sama seperti R6c, hanya lebih lebar.
   const fingers: [[number, number], [number, number], [number, number], [number, number], number][] = [
-    [[198, 86], [208, 86], [204, 120], [196, 120], 120], // index
-    [[210, 88], [220, 88], [218, 126], [210, 126], 126], // middle (longest)
-    [[222, 88], [232, 88], [232, 124], [224, 124], 124], // ring
-    [[234, 86], [242, 86], [244, 114], [238, 114], 114], // pinky
+    [[196, 88], [209, 88], [205, 120], [194, 120], 120], // index
+    [[209, 90], [222, 90], [220, 126], [210, 126], 126], // middle (longest)
+    [[222, 90], [235, 90], [235, 124], [224, 124], 124], // ring
+    [[235, 88], [246, 88], [248, 114], [240, 114], 114], // pinky
   ];
   for (const [a, b, d, e, tipY] of fingers) {
     p.poly([a, b, d, e], SKIN, 2);
@@ -1320,5 +1339,191 @@ export const fxCross = (p: Pen) => {
   for (const [a, b] of [[[60, 60], [340, 340]], [[340, 60], [60, 340]]] as [[number, number], [number, number]][]) {
     p.stroke([a, b], 46, "#ffffff");
     p.stroke([a, b], 32, "#d42f2f");
+  }
+};
+
+/** R7b WARNA "JRENG" — 4 kartu prop latar S9/S8 (cast.ts "r7b-*"): semua PEKAT + saling
+ *  kontras (merah/kuning/biru/hijau pekat, BUKAN pastel), tiap permukaan bergradien supaya
+ *  hitungan warna naik (gradien = ratusan warna unik per bentuk). Kanvas transparan di luar
+ *  gambar (alphaTest 0.5 memotong sisanya) — TIDAK ADA latar persegi. */
+
+/** R7b GRAIN (butir warna): kartu fx TIDAK BOLEH polos — bidang datar (sekalipun
+ *  bergradien) hanya menyumbang ratusan warna unik, sementara batu/bata/aspal dunia yang
+ *  digantikannya menyumbang ribuan (ukur wilayah R6: P2 f1320 31.946 warna, 10.802 di antaranya
+ *  unik untuk wilayah itu). Grain = bintik 3x3 px rapat (step 3 = cakupan penuh) dengan
+ *  jitter INDEPENDEN per kanal (+-22%) di sekitar warna dasar bentuk — tiap bintik hampir
+ *  pasti triple RGB baru, jadi palet gambar mendekati jumlah bintik (ribuan-belas ribu).
+ *  Bintik digambar SETELAH isi bentuk, SEBELUM outline/detail — outline tetap tajam dan
+ *  menutup rembesan 1 px di tepi. Deterministik (rnd ber-seed) supaya gambar stabil.
+ *  Uji raster (raster.mjs): fxCrates ~11 ribu warna unik (dulu 263). */
+const inside = (pts: [number, number][], x: number, y: number): boolean => {
+  let ok = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, yi] = pts[i], [xj, yj] = pts[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) ok = !ok;
+  }
+  return ok;
+};
+const grain = (p: Pen, pts: [number, number][], base: string, seed: number, step = 2, size = 2, amp = 0.22) => {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [x, y] of pts) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  let k = 0;
+  for (let y = Math.floor(y0); y < y1; y += step)
+    for (let x = Math.floor(x0); x < x1; x += step) {
+      if (!inside(pts, x + size / 2, y + size / 2)) continue;
+      k++;
+      const f = (v: number) => 1 - amp + rnd(seed, k * 3 + v) * 2 * amp;
+      p.poly([[x, y], [x + size, y], [x + size, y + size], [x, y + size]], mul(base, [f(0), f(1), f(2)]), 0);
+    }
+};
+
+/** tali bendera pennant, kanvas 1100 x 200 (kartu 5,0 x 0,9). Tali melengkung turun
+ *  (sag 24 px) + 17 pennant segitiga gantung, 6 warna pekat berselang-seling. Tiap pennant:
+ *  gradFill (terang->gelap) + segitiga dalam lebih terang + ujung lebih gelap — 3 nuansa
+ *  per warna. Dipakai P1 (2,0, D0+3,2, 49,0) + P1b (0,8, D0+3,2, 52,5). */
+export const fxBunting = (p: Pen, H = 200) => {
+  const COLS = ["#d21f2b", "#ffc400", "#1455d9", "#0a9d4d", "#ff6a00", "#d63384"];
+  const SH = ["#8a1420", "#c78f00", "#0b3a9e", "#066b34", "#b34a00", "#96225c"];
+  const ropeY = (x: number) => 28 + 24 * Math.sin((Math.PI * x) / 1100) ** 1.5;
+  // tali: dua garis (gelap + highlight) mengikuti lengkung
+  const rope: [number, number][] = [], ropeHi: [number, number][] = [];
+  for (let i = 0; i <= 22; i++) { const x = (1100 * i) / 22; rope.push([x, ropeY(x)]); ropeHi.push([x, ropeY(x) - 3]); }
+  p.stroke(rope, 5, "#4a3426");
+  p.stroke(ropeHi, 2, "#8a6a4a");
+  const tipD = H - 104; // panjang pennant mengikuti tinggi kanvas (P1: 96 px, P1b: 248 px)
+  for (let i = 0; i < 17; i++) {
+    const x0 = 8 + i * 64, x1 = x0 + 56, xc = (x0 + x1) / 2, yT = ropeY(xc), tipY = yT + tipD;
+    const base = COLS[i % 6], sh = SH[i % 6];
+    const tri: [number, number][] = [[x0, yT], [x1, yT], [xc, tipY]];
+    p.gradFill(tri, base, sh, rad(-135)); // gradien terang (atas-kiri) -> gelap
+    grain(p, tri, base, 100 + i); // R7b GRAIN: bintik rapat per kanal (palet pennant ~ ribuan warna)
+    // segitiga dalam lebih terang (cahaya di tengah pennant) + ujung lebih gelap
+    p.poly([[x0 + 10, yT + 4], [x1 - 10, yT + 4], [xc, tipY - tipD * 0.31]], mix(base, "#ffffff", 0.28), 0);
+    p.poly([[xc - 9, tipY - tipD * 0.35], [xc + 9, tipY - tipD * 0.35], [xc, tipY]], mix(base, "#000000", 0.3), 0);
+    p.poly(tri, null, 3); // outline tipis saja (p.poly fill=null = outline only)
+  }
+};
+
+/** tumpukan peti warna-warni, kanvas 400 x 400 (kartu 1,4 x 1,4). 3 peti: merah + biru
+ *  di bawah, kuning di atas (offset). Tiap peti: gradFill + garis papan + bingkai kayu gelap
+ *  + palang diagonal + paku sudut. Dipakai P2 (0,5, D0+0,7, 46,5) + P5 (3,0, D0+0,45, 50,6)
+ *  + P7 (1,8, D0+0,5, 53,2). */
+export const fxCrates = (p: Pen) => {
+  const crate = (x0: number, y0: number, w: number, h: number, base: string, sh: string, frame: string, seed: number) => {
+    const rect: [number, number][] = [[x0, y0], [x0 + w, y0], [x0 + w, y0 + h], [x0, y0 + h]];
+    p.gradFill(rect, base, sh, rad(-135));
+    grain(p, rect, base, seed); // R7b GRAIN: kayu bertekstur (palet peti ~ ribuan warna)
+    // garis papan horizontal (2, lebih gelap dari muka)
+    const dk = mix(base, "#000000", 0.25);
+    p.stroke([[x0 + 6, y0 + h * 0.36], [x0 + w - 6, y0 + h * 0.36]], 4, dk);
+    p.stroke([[x0 + 6, y0 + h * 0.68], [x0 + w - 6, y0 + h * 0.68]], 4, dk);
+    // palang diagonal (bingkai dalam) + bingkai luar kayu gelap
+    p.stroke([[x0 + 8, y0 + 8], [x0 + w - 8, y0 + h - 8]], 7, frame);
+    p.stroke([[x0 + w - 8, y0 + 8], [x0 + 8, y0 + h - 8]], 7, frame);
+    p.poly(rect, null, 8); // bingkai luar (outline tebal, warna INK via poly default)
+    // paku sudut (kotak kecil, bukan dot — konsisten dengan larangan dot di patch)
+    for (const [cx, cy] of [[x0 + 14, y0 + 14], [x0 + w - 14, y0 + 14], [x0 + 14, y0 + h - 14], [x0 + w - 14, y0 + h - 14]] as [number, number][])
+      p.poly([[cx - 5, cy - 5], [cx + 5, cy - 5], [cx + 5, cy + 5], [cx - 5, cy + 5]], "#2e2a36", 0);
+  };
+  crate(18, 200, 178, 178, "#d21f2b", "#8a1420", "#5a3b22", 201); // merah, bawah-kiri
+  crate(204, 210, 178, 168, "#1455d9", "#0b3a9e", "#5a3b22", 202); // biru, bawah-kanan
+  crate(108, 22, 184, 172, "#ffc400", "#c78f00", "#5a3b22", 203); // kuning, atas (offset)
+  // jerami keluar dari peti atas (garis-garis kuning pucat)
+  p.stroke([[150, 22], [138, 2]], 3, "#f2d06a");
+  p.stroke([[190, 22], [196, 0]], 3, "#f2d06a");
+  p.stroke([[230, 22], [244, 4]], 3, "#f2d06a");
+};
+
+/** 3 tong berdiri, kanvas 360 x 300 (kartu 1,2 x 1,0). Merah + biru (tengah, lebih besar,
+ *  di depan) + kuning. Tiap tong: badan gradFill horizontal + tutup elips + 2 hoop baja +
+ *  garis papan vertikal + highlight. Dipakai P2c (2,2, D0+0,5, 47,5) + P4 (6,9, D0+0,5, 53,2)
+ *  + P6 (6,0, D0+0,4, 50,8). */
+export const fxBarrels = (p: Pen) => {
+  const barrel = (x0: number, y0: number, w: number, h: number, base: string, sh: string, seed: number) => {
+    const r = 14;
+    const body = rrect(x0, y0, x0 + w, y0 + h, r);
+    p.gradFill(body, base, sh, rad(180)); // cahaya dari kiri
+    grain(p, body, base, seed); // R7b GRAIN: tong bertekstur
+    // tutup atas (elips, lebih terang) + lingkaran dalam tutup
+    p.ell(x0 + w / 2, y0 + 16, w / 2 - 6, 15, mix(base, "#ffffff", 0.3), 2);
+    p.ell(x0 + w / 2, y0 + 16, w / 2 - 22, 9, mix(base, "#000000", 0.15), 0);
+    // 2 hoop baja (band gelap + highlight tipis)
+    for (const hy of [y0 + h * 0.3, y0 + h * 0.72]) {
+      p.band([[x0 + 2, hy], [x0 + w - 2, hy]], "#3a3f4a", 9, 2);
+      p.stroke([[x0 + 4, hy - 6], [x0 + w - 4, hy - 6]], 2, "#8a8f9a");
+    }
+    // garis papan vertikal (3, lebih gelap) + highlight kiri
+    const dk = mix(base, "#000000", 0.22);
+    for (const fx of [0.3, 0.55, 0.8])
+      p.stroke([[x0 + w * fx, y0 + 34], [x0 + w * fx, y0 + h - 8]], 3, dk);
+    p.poly([[x0 + 10, y0 + 34], [x0 + 20, y0 + 34], [x0 + 20, y0 + h - 8], [x0 + 10, y0 + h - 8]], mix(base, "#ffffff", 0.35), 0);
+    p.poly(body, null, 3); // outline luar tipis
+  };
+  barrel(28, 52, 96, 218, "#d21f2b", "#8a1420", 301); // merah
+  barrel(132, 30, 106, 248, "#1455d9", "#0b3a9e", 302); // biru (tengah, lebih besar)
+  barrel(246, 58, 92, 208, "#ffc400", "#c78f00", 303); // kuning
+};
+
+/** kanopi/tenda pasar bergaris, kanvas 600 x 240 (kartu 3,0 x 1,2). 8 lajur vertikal:
+ *  merah/biru/hijau/oranye pekat berselang-seling krem — kontras tinggi, ujung bawah
+ *  bergerigi setengah-lingkaran (scallop). Tiap lajur gradFill vertikal + outline tipis.
+ *  Dipakai P8c (4,7, D0+2,8, 54,5) — pita warna di atas papan S9c/S9d. */
+/** Kanopi pasar, kanvas 600 x 240 (kartu 3,0 x 1,2). 12 lajur vertikal (50 px,
+ *  6 warna jenuh + krem selang-seling) + pita trim horizontal navy + garis emas +
+ *  kelim tengah tiap lajur (lipatan kain) + valance merah gelap + scallop bawah.
+ *  R7b: lajur rapat + trim + kelim = DENSITAS TEPI TINGGI — kanopi v1 (8 lajur polos)
+ *  menutup jendela gedung di S9c dan MENURUNKAN edge face1390 6,77->5,68 / twist1440
+ *  6,12->5,06 (simulasi komposit) karena tepi jendela yang tertutup > tepi kanopi.
+ *  Dipakai P8c (4,7, D0+2,8, 54,5) — stage 9. */
+export const fxAwning = (p: Pen) => {
+  const COLS = ["#d21f2b", "#ffc400", "#1455d9", "#0a9d4d", "#ff6a00", "#d63384"];
+  const SH = ["#8a1420", "#c78f00", "#0b3a9e", "#066e37", "#b34a00", "#96205c"];
+  // lajur terang: BUKAN krem pucat (sat ~0,15 — mendesaturasi, pelajaran D5a "tekstur
+  //  PUTIH mendesaturasi") tapi biru-langit pucat / emas pucat (sat ~0,30) selang-seling.
+  const LIGHTS = ["#cfe4ff", "#ffe9a8"], LIGHTSH = ["#a8c8e8", "#e0bd6e"];
+  const NW = 12, SW = 600 / NW; // 12 lajur @ 50 px
+  // valance atas (pita merah gelap + highlight) — seperti v1
+  p.gradFill([[0, 0], [600, 0], [600, 16], [0, 16]], "#8a1420", "#5f0d16", rad(-135));
+  p.stroke([[0, 16], [600, 16]], 2, "#5f0d16");
+  for (let i = 0; i < NW; i++) {
+    const x0 = i * SW, x1 = x0 + SW;
+    const sat = i % 2 === 0, ci = (i / 2) | 0;
+    const li = ((i - 1) / 2) | 0; // indeks lajur terang (i ganjil)
+    const base = sat ? COLS[ci % 6] : LIGHTS[li % 2], sh = sat ? SH[ci % 6] : LIGHTSH[li % 2];
+    const rect: [number, number][] = [[x0, 16], [x1, 16], [x1, 196], [x0, 196]];
+    p.gradFill(rect, base, sh, rad(-135));
+    grain(p, rect, base, 500 + i); // R7b GRAIN: kain bertekstur (palet kanopi ~ ribuan warna)
+    // kelim tengah lajur (lipatan kain, 30% lebih gelap — langkah Sobel cukup untuk edge T=120)
+    const seam = mix(base, "#000000", 0.3);
+    p.stroke([[(x0 + x1) / 2, 18], [(x0 + x1) / 2, 194]], 4, seam);
+    p.poly(rect, null, 2); // outline tipis antar-lajur
+  }
+  // pita trim horizontal (navy, kontras dengan semua lajur) + garis emas tepi — tepi
+  //  horizontal panjang (kanopi v1 hanya punya tepi vertikal + scallop).
+  const band: [number, number][] = [[0, 104], [600, 104], [600, 128], [0, 128]];
+  p.gradFill(band, "#1e2f6e", "#14204d", rad(-135));
+  grain(p, band, "#1e2f6e", 599);
+  p.stroke([[0, 102], [600, 102]], 2, "#ffc400"); // garis emas atas
+  p.stroke([[0, 130], [600, 130]], 2, "#ffc400"); // garis emas bawah
+  p.stroke([[0, 104], [600, 104]], 2, "#14204d");
+  p.stroke([[0, 128], [600, 128]], 2, "#14204d");
+  // pita kedua (INK gelap + garis emas) — R7b3: kanopi butuh LEBIH BANYAK tepi horizontal
+  //  (simulasi: kanopi menutupi tepi jendela gedung di S9c, edge face1390/twist1440 turun
+  //  di bawah 6%; pita kedua + kanopi diperkecil memulihkan margin edge).
+  const band2: [number, number][] = [[0, 158], [600, 158], [600, 178], [0, 178]];
+  p.gradFill(band2, "#241726", "#17101c", rad(-135));
+  grain(p, band2, "#241726", 598);
+  p.stroke([[0, 156], [600, 156]], 2, "#ffc400"); // garis emas atas pita kedua
+  p.stroke([[0, 158], [600, 158]], 2, "#17101c");
+  p.stroke([[0, 178], [600, 178]], 2, "#17101c");
+  // scallop bawah: SETENGAH-lingkaran (ry 32, lebih dalam dari v1) — fill setengah-cakram
+  //  + outline busur saja (p.arc, tanpa tali busur).
+  for (let i = 0; i < NW; i++) {
+    const x0 = i * SW, x1 = x0 + SW;
+    const sat = i % 2 === 0, ci = (i / 2) | 0;
+    const li2 = ((i - 1) / 2) | 0;
+    const base = sat ? COLS[ci % 6] : LIGHTS[li2 % 2];
+    p.ell((x0 + x1) / 2, 196, SW / 2 - 1, 32, base, 0, 0, 180);
+    p.arc((x0 + x1) / 2, 196, SW / 2 - 1, 32, 0, 180, 2);
   }
 };

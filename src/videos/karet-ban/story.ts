@@ -227,7 +227,7 @@ const S10b = (f: number) => dolly([166, D0 + 3.8, 56.5], [179.5, D0 + 1.6, 69.5]
 // (175.2,71.2) dari BARAT-DAYA — ban di tengah frame (~37% lebar), G di barat ban, Helper di timur
 // ban; f1/f4 keluar frame (cutaway 2 orang). G + Helper pindah ke sisi ban di cut ini (cast.ts,
 // t>=56.44); di S10a/S10b keduanya tetap di posisi v2.
-const S10c = (f: number) => dolly([172.5, D0 + 2.4, 67.0], [175.2, D0 + 1.3, 71.2], pushK(f, 1693, 0.002), { fov: 52 });
+const S10c = (f: number) => dolly([172.4, D0 + 3.0, 67.4], [175.2, D0 + 1.15, 71.2], pushK(f, 1693, 0.002), { fov: 52 }); // R7a: kamera naik (2.4->3.0) + 0,4 m utara + look 1.3->1.15 — sudut muka ban 24,3°->37,5° (3D, bersama yaw ban +0,30 di world.ts) + foreground-share 12,3%->8,9% (solve-r7a.mjs); Gmid 0,79 / HELPmid 0,26 (framing praktis sama); widthFrac 35,3% (gate 40% — kandidat (173,2,67,4) DITOLAK: 40,7%).
 
 const CAMS: Record<number, Key[]> = {
   1: [

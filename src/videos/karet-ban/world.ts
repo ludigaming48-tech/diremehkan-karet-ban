@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { staticFile } from "remotion";
 import { Batch, Strand, boxGeo, V, lam, buildTown, house, flagTex, Kit, Ray, kitClone } from "./build";
-import { beam, bed, rep, ctex, planksHD, beamHD, benchHD, stoneHD, cobbleHD, grassHD, furrowHD, chainHD, waterNear, waterFar, cloudHD, brick, leafVarHD, strawHD, chimneyBrick, hotPlateTex } from "./paint";
+import { beam, bed, rep, ctex, planksHD, beamHD, benchHD, stoneHD, cobbleHD, grassHD, furrowHD, chainHD, waterNear, waterFar, cloudHD, brick, leafVarHD, strawHD, chimneyBrick, hotPlateTex, tireFaceHD, fieldPatchHD, sulfurHD } from "./paint";
 import { Pen, fxSign, fxApothecary } from "./toon";
 import { LIGHTS, LOOK, LightPreset } from "./lights";
 import { TONE, CHAR, LFB, twoTone, untone } from "./shade";
@@ -499,7 +499,8 @@ export class World {
     // back (smoke origin (3.2, D0+2.5, 52.5) still sits just over its cap), glowing fire slab
     // on the front half of the top (colour > 1 so the bloom pass catches it), kettle on the back
     // half, tongs + hammer leaning on the sides, sulfur sack beside it.
-    const Msulfur = lam("sulfur", () => ({ color: "#e8c832" }));
+    // R7-merge: sulfur texture (W3 sulfurHD) instead of one flat yellow — sack top + lumps.
+    const Msulfur = lam("sulfur", () => ({ map: sulfurHD() }));
     const Mrubber = lam("rubber", () => ({ color: "#41301e" })); // B3: was #372a1e (B2, ex #2e2620) — warmed
     // again so grove lumps read as brown rubber, not black holes, from the high S10 angles.
     // B4 §8 R3 #7: the old Mfire slab (flat colour 2.2,1.1,0.25) rendered as a PALE-YELLOW BOARD
@@ -576,6 +577,26 @@ export class World {
       m.castShadow = true; m.receiveShadow = true; R.add(m);
     };
     lump(4.6, 51.0, 0.5, Msulfur); lump(4.95, 52.1, 0.38, Msulfur); lump(1.2, 53.6, 0.42, Msulfur);
+    // R7d-b: heap karet ladang — dome tunggal TINGGI (scale.y 0,7) terbaca sebagai
+    // JAMUR di f61 (kubah halus + sisi teduh seperti batang). Karet mentah
+    // sesungguhnya = tumpukan gumpalan: 3 lobus gepeng tumpang-tindih + 2 bongkah
+    // sobek di sisi, tanpa satu pun kubah halus, tanpa batang. Posisi + ukuran
+    // SAMA dengan lump() yang diganti (landmark proj-a "rubber-grove" tetap).
+    const groveLump = (x: number, z: number, r: number) => {
+      const g = new THREE.Group();
+      const lobes: [number, number, number, number, number][] = [
+        [0, 0, 0, 1.0, 0.5], [0.55, 0.1, 0.28, 0.66, 0.42], [-0.52, 0.06, -0.3, 0.58, 0.4],
+        [0.28, 0.16, -0.42, 0.34, 0.3], [-0.3, 0.14, 0.45, 0.3, 0.28],
+      ];
+      for (const [ox, oy, oz, lr, sy] of lobes) {
+        const m = new THREE.Mesh(new THREE.SphereGeometry(r * lr, 14, 10), Mrubber);
+        m.position.set(x + ox * r, D0 + r * sy * 0.55 + oy * r, z + oz * r);
+        m.scale.set(1, sy, 0.88 + dj(x * 3 + z + ox * 17) * 0.2);
+        m.rotation.y = dj(x * 7 + z * 3 + ox * 31) * 3;
+        m.castShadow = true; m.receiveShadow = true; g.add(m);
+      }
+      R.add(g);
+    };
     // B3: grove lumps shrunk (0.55/0.5/0.42 -> 0.48/0.44/0.38) — from S10b each read as a black
     // ellipse ~12% wide; smaller + warmer Mrubber = rubber mound, not hole.
     // R4 §8 #4: the two NEAR lumps sat 2-3.5 m from the S1b lens (the camera dollies (176,62.5)->
@@ -585,7 +606,7 @@ export class World {
     // from the S1b lens, ~13% wide — ordinary rubber mounds, no longer foreground blobs).
     // (182,72) stays: 11 m away, ~15% wide, a mound by the group. (184.5,79.5) + (189.5,74.5)
     // are clear of the sightline tufts/flowers at (183,78)/(187,73)/(187,73.5) and the fence (74.2).
-    lump(184.5, 79.5, 0.48, Mrubber, true); lump(182, 72, 0.44, Mrubber, true); lump(189.5, 74.5, 0.38, Mrubber, true);
+    groveLump(184.5, 79.5, 0.48); groveLump(182, 72, 0.44); groveLump(189.5, 74.5, 0.38);
     lump(1.5, 53.8, 0.45, Mrubber); lump(5.2, 50.5, 0.4, Mrubber);
     // B3: wobbly melt puddle = wet-soil rim (larger flat blob, warm brown, y +0.015) + small warm
     // translucent melt blob (y +0.025) + one gloss streak (y +0.04). B2's single blob (r 0.58-0.74,
@@ -790,7 +811,10 @@ export class World {
       const back2 = new THREE.Mesh(new THREE.BoxGeometry(1.56, 1.01, 0.06), M.wood);
       back2.position.set(4.7, D0 + 1.15, 49.74);
       R.add(board2, back2);
-      for (const px of [4.05, 5.35]) {
+      // R7-merge (handoff W2): poles were INSIDE the board span (3.95..5.45), covering the
+      // edge letters ("ERANG" B / "LENT" R) — same fix as the main board (B3): poles just
+      // OUTSIDE the edges, still supporting from behind.
+      for (const px of [3.90, 5.50]) {
         const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.6, 0.12), M.wood);
         post.position.set(px, D0 + 0.8, 49.7); post.castShadow = true; R.add(post);
       }
@@ -855,6 +879,16 @@ export class World {
       const innerDisc = new THREE.Mesh(new THREE.CircleGeometry(0.33, 24), MtireInner);
       innerDisc.position.z = -0.05; innerDisc.rotation.y = Math.PI;
       tire.add(innerDisc);
+      // R7-merge: tireFaceHD disc (W3 paint.ts) — textured tire face (tread ring + sidewall
+      // ribs + DUNLOP arc + 1888 + PNEUMATIC + hub 6 bolts) at z -0.17, just in front of the
+      // torus face (-0.16) and behind the label plane (-0.175), so the flat dark disc reads
+      // as a detailed face on BOTH tires (street + grove). Basic material like the label/boards
+      // (keeps the texture's baked shading + colours vivid); NOINK like the label.
+      const faceDisc = new THREE.Mesh(new THREE.CircleGeometry(0.5, 48),
+        new THREE.MeshBasicMaterial({ map: tireFaceHD() }));
+      faceDisc.layers.set(NOINK);
+      faceDisc.position.z = -0.17; faceDisc.rotation.y = Math.PI;
+      tire.add(faceDisc);
       const dunlopLabel = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.155),
         new THREE.MeshBasicMaterial({ map: dunlopTex, transparent: true, alphaTest: 0.35, color: 0xffffff }));
       dunlopLabel.layers.set(NOINK);
@@ -873,7 +907,46 @@ export class World {
     // character (nearest: f1 at (176.5, 68), 3.4 m away). A2 frames S10b; move only with A2 + note here.
     const groveTire = buildDunlopTire();
     groveTire.position.set(175.2, D0 + 0.48, 71.2);
-    groveTire.rotation.set(-0.26, Math.PI / 4, 0);
+    // R7a: yaw PI/4 -> PI/4+0,30 (3/4 view — sudut muka 24,3°->37,5° 3D bersama
+    // kamera S10c baru; label DUNLOP tetap terbaca, cos 37,5° = 0,79). Tapak kini
+    // membungkus di sisi dekat, bukan cakram datar menghadap lensa.
+    groveTire.rotation.set(-0.26, Math.PI / 4 + 0.3, 0);
+    // R7a: detail MUKA ban — HANYA di groveTire (builder dipakai bersama ban
+    // jalanan; W3 yang buat tireFaceHD di paint.ts). Rusuk radial sidewall +
+    // cincin + baut hub + "1888" di bawah hub: memecah cakram gelap datar
+    // (innerDisc #241c14) jadi permukaan bertekstur. Semua anak groveTire,
+    // jadi ikut yaw/tilt. z: permukaan torus di r 0,24 ada di z -0,125 — rusuk
+    // di z -0,14 (tertanam 0,015, menonjol 0,025); "1888" di z -0,13.
+    {
+      const MribA = lam("tireRibA", () => ({ color: "#6b4a2f" }));
+      const MribB = lam("tireRibB", () => ({ color: "#4a3220" }));
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        const rib = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.14, 0.02), i % 2 ? MribB : MribA);
+        rib.position.set(Math.cos(a) * 0.24, Math.sin(a) * 0.24, -0.14);
+        rib.rotation.z = a - Math.PI / 2;
+        rib.castShadow = true; groveTire.add(rib);
+      }
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.012, 6, 32), MribA);
+      ring.position.z = -0.135; groveTire.add(ring);
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2 + 0.3;
+        const bolt = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 6), M.steel);
+        bolt.position.set(Math.cos(a) * 0.105, Math.sin(a) * 0.105, -0.07);
+        groveTire.add(bolt);
+      }
+      const y1888Tex = ctex("tire1888", 256, 64, (g) => {
+        g.clearRect(0, 0, 256, 64);
+        g.font = "bold 44px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+        g.lineWidth = 6; g.strokeStyle = "rgba(20,16,12,0.9)"; g.strokeText("1888", 128, 34);
+        g.fillStyle = "#d9c078"; g.fillText("1888", 128, 34);
+      });
+      const y1888 = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.075),
+        new THREE.MeshBasicMaterial({ map: y1888Tex, transparent: true, alphaTest: 0.35 }));
+      y1888.layers.set(NOINK);
+      y1888.position.set(0, -0.22, -0.13); y1888.rotation.y = Math.PI; // muka local -z, sama seperti label DUNLOP
+      groveTire.add(y1888);
+    }
     R.add(groveTire);
     // ---- tire rack, east wall (freestanding at x=5.6 — the house facade plane is x=6, so the
     // brief's x=6.6 would sit INSIDE the house solid and be invisible). 2 posts + 2 rails +
@@ -1147,11 +1220,11 @@ export class World {
     // + larger tufts/flowers/bushes in the same strip — all flat/low (<=1.2 m) so nothing can
     // occlude the group or the trees. All NE of the group (the S1/S10 sightline corridor's
     // behind-group strip). Patches sit at y +0.03 (above the furrow strips' +0.012, no z-fight).
-    const patchCols = ["#7d8a4a", "#6b7a3e", "#8a9455", "#a08a58", "#5f7038", "#937a4a", "#7a8a52", "#b09a62"];
+    // R7-merge: flat colour -> fieldPatchHD texture (W3). Palette lives in paint.ts now.
     for (let i = 0; i < 10; i++) {
       const px = 174 + dj(i * 13 + 5) * 36, pz = 78 + dj(i * 29 + 11) * 8;
       const pr = 1.6 + dj(i * 7 + 3) * 1.6;
-      const pm = new THREE.Mesh(new THREE.CircleGeometry(pr, 12), lam("fieldPatch" + i, () => ({ color: patchCols[i % patchCols.length] })));
+      const pm = new THREE.Mesh(new THREE.CircleGeometry(pr, 12), lam("fieldPatch" + i, () => ({ map: fieldPatchHD(i % 4) })));
       pm.rotation.x = -Math.PI / 2; pm.rotation.z = dj(i * 11 + 7) * 6;
       pm.scale.set(1 + dj(i * 3 + 1) * 0.5, 0.7 + dj(i * 5 + 2) * 0.5, 1);
       pm.position.set(px, D0 + 0.03, pz); pm.receiveShadow = true; R.add(pm);
@@ -1163,10 +1236,10 @@ export class World {
     // +0.03, so overlaps resolve cleanly, no z-fight). Positions avoid the characters (179,70 /
     // 181.6,70.6), the melt puddles (180.6,71 / 182.2,69.6 / 183,70.8) and the rubber lumps
     // (182,72 / 184.5,79.5 / 189.5,74.5). Flat — nothing can occlude a subject.
-    const nearPatchCols = ["#4a3220", "#a8b878", "#c9a45a", "#6b7a3e"];
+    // R7-merge: flat colour -> fieldPatchHD texture (W3). Palette lives in paint.ts now.
     for (const [px, pz, pr, ci] of [[173, 73, 3.5, 0], [182, 64, 3.0, 3], [190, 70, 3.0, 2], [196, 76, 4.5, 0],
       [168, 74, 3.5, 2], [206, 68, 3.5, 1], [186, 78, 4.0, 0], [176, 80, 3.0, 1]] as const) {
-      const pm = new THREE.Mesh(new THREE.CircleGeometry(pr as number, 14), lam("fieldPatchR5_" + (ci as number) + "_" + (px as number), () => ({ color: nearPatchCols[(ci as number) % nearPatchCols.length] })));
+      const pm = new THREE.Mesh(new THREE.CircleGeometry(pr as number, 14), lam("fieldPatchR5_" + (ci as number) + "_" + (px as number), () => ({ map: fieldPatchHD(ci as number) })));
       pm.rotation.x = -Math.PI / 2; pm.rotation.z = dj((px as number) * 3 + (pz as number)) * 6;
       pm.scale.set(1.15, 0.8, 1);
       pm.position.set(px as number, D0 + 0.045, pz as number); pm.receiveShadow = true; R.add(pm);
@@ -1182,6 +1255,81 @@ export class World {
     for (const [nm, x, z, s] of [["grass_large", 188, 68, 1.2], ["grass_large", 198, 72, 1.7], ["grass", 210, 76, 2.0]] as const) {
       const tuft = kitClone(kit, nm as string, s as number);
       if (tuft) { tuft.position.set(x as number, D0, z as number); tuft.rotation.y = dj(x as number + z as number) * 6; R.add(tuft); }
+    }
+    // ---- R7a: S10c foreground + mid-field HUE VARIATION ("jreng", L 11:36) ----
+    // "Jreng" = BANYAK hue jenuh yang kontras, bukan satu warna jenuh merata
+    // (R6: sat 0,41 > ref 0,25 — itu bidang cokelat/hijau datar yang jenuh
+    // merata). Jadi patch cokelat foreground + ladang hijau dipecah dengan
+    // DISK DATAR multi-hue (cokelat tua/muda + oker + karat + jerami + hijau
+    // kuning), BUKAN speckle satu warna. Aturan jarak lensa S10c BARU
+    // (172,4, D0+3,0, 67,4): TIDAK ADA objek 3D dalam 2,5 m lensa (pelajaran
+    // tuft R5) — kerikil/tuft/ridge hanya di posisi yang jaraknya >=2,5 m;
+    // disk datar (y +0,06, tinggi NOL) boleh di mana saja, termasuk koridor.
+    // Semua posisi dihitung terhadap koridor lensa->ban (pusat x(z) =
+    // 172,4+2,8*(z-67,4)/3,8) + sinar ke kaki tokoh (di z 70,4 sinar kaki
+    // ada di y D0+0,63 — tuft 0,45 m lolos 0,18 m).
+    {
+      // R7-merge: discs SHRUNK (r 0.4-0.7 -> 0.22-0.39) + TEXTURED (fieldPatchHD) — the R7a
+      // discs were flat hue fields themselves (each 8-12% of frame, one hue) and DROVE
+      // colorful DOWN 56.4->53.5. Small + textured reads as speckle, not new flat fields.
+      const fgDiscs: [number, number, number, number][] = [
+        [171.5, 68.0, 0.30, 1], [173.0, 68.2, 0.25, 3], [174.8, 68.0, 0.33, 0],
+        [176.5, 68.3, 0.28, 6], [172.2, 69.2, 0.28, 4], [174.0, 69.4, 0.39, 5],
+        [175.8, 69.2, 0.25, 7], [177.2, 69.8, 0.30, 9], [171.8, 70.2, 0.33, 8],
+        [173.6, 70.4, 0.28, 2], [176.8, 70.6, 0.28, 10], [171.2, 69.8, 0.22, 11],
+        [175.0, 70.0, 0.22, 1], [173.2, 67.8, 0.22, 3],
+      ];
+      for (const [px, pz, pr, ci] of fgDiscs) {
+        const pm = new THREE.Mesh(new THREE.CircleGeometry(pr, 12),
+          lam("fgHue" + px + "_" + pz, () => ({ map: fieldPatchHD(ci % 4) })));
+        pm.rotation.x = -Math.PI / 2; pm.rotation.z = dj(px * 3 + pz) * 6;
+        pm.position.set(px, D0 + 0.06, pz); pm.receiveShadow = true; R.add(pm);
+      }
+      // 10 pebbles (gepeng, tinggi <=0,06 m) — semua >=2,5 m dari lensa S10c
+      const pebCols = ["#8a8578", "#6b4a2f", "#a08a58"];
+      for (const [px, pz, pr, ci] of [[170.0, 68.2, 0.09, 0], [170.4, 69.4, 0.07, 1],
+        [177.6, 68.4, 0.08, 2], [177.2, 69.2, 0.1, 0], [171.4, 70.0, 0.08, 1],
+        [173.0, 70.2, 0.06, 2], [174.6, 70.4, 0.09, 0], [176.4, 70.3, 0.07, 1],
+        [170.8, 70.5, 0.06, 2], [177.8, 70.0, 0.09, 0]] as const) {
+        const pb = new THREE.Mesh(new THREE.SphereGeometry(pr as number, 8, 6),
+          lam("fgPeb" + (px as number) + "_" + (pz as number), () => ({ color: pebCols[(ci as number) % 3] })));
+        pb.position.set(px as number, D0 + 0.02, pz as number);
+        pb.scale.y = 0.55; pb.rotation.y = dj((px as number) * 7 + (pz as number)) * 3;
+        pb.castShadow = true; pb.receiveShadow = true; R.add(pb);
+      }
+      // 4 soil ridges (kotak datar 0,03 m — alur tanah, bukan bidang) — >=2,0 m dari lensa
+      for (const [rx, rz, rl, rr] of [[172.0, 69.6, 0.7, 0.4], [175.2, 68.6, 0.9, -0.3],
+        [173.8, 69.8, 0.6, 0.9], [176.2, 70.0, 0.8, 0.2]] as const) {
+        const rg = new THREE.Mesh(new THREE.BoxGeometry(rl as number, 0.03, 0.05),
+          lam("fgRidge" + (rx as number), () => ({ color: "#3b2d27" })));
+        rg.position.set(rx as number, D0 + 0.015, rz as number);
+        rg.rotation.y = rr as number; rg.receiveShadow = true; R.add(rg);
+      }
+      // 6 mini tufts (kit grass skala 0,35-0,45 — TINGGI MAKS 0,45 m, bukan 1,7-2,0
+      // seperti tuft R5 yang menelan ban) — >=2,5 m dari lensa + >=1,0 m dari
+      // sumbu koridor sightline
+      for (const [nm, x, z, s] of [["grass", 170.0, 68.8, 0.4], ["grass_large", 177.8, 68.6, 0.35],
+        ["grass", 171.2, 70.3, 0.45], ["grass_large", 177.4, 70.4, 0.4],
+        ["grass", 170.6, 69.8, 0.35], ["grass_large", 176.9, 69.9, 0.35]] as const) {
+        const tuft = kitClone(kit, nm as string, s as number);
+        if (tuft) { tuft.position.set(x as number, D0, z as number); tuft.rotation.y = dj(x as number + z as number) * 6; R.add(tuft); }
+      }
+      // 4 mid-field hue patches (z 73-78, DI BELAKANG grup — ladang hijau datar
+      // di latar S10c) + 3 bunga aksen hangat. y D0+0,06 (lapis di atas patch R5).
+      // R7-merge: flat colour -> fieldPatchHD texture (W3), like the fg discs above.
+      for (const [px, pz, pr, ci] of [[178, 74, 1.8, 0], [188, 73, 1.6, 1],
+        [181, 77.5, 2.0, 2], [194, 77, 1.5, 3]] as const) {
+        const pm = new THREE.Mesh(new THREE.CircleGeometry(pr as number, 14),
+          lam("mfHue" + (px as number) + "_" + (pz as number), () => ({ map: fieldPatchHD((ci as number) % 4) })));
+        pm.rotation.x = -Math.PI / 2; pm.rotation.z = dj((px as number) * 3 + (pz as number)) * 6;
+        pm.scale.set(1.15, 0.8, 1);
+        pm.position.set(px as number, D0 + 0.06, pz as number); pm.receiveShadow = true; R.add(pm);
+      }
+      for (const [fn, fx, fz] of [["flower_redA", 176.5, 74.5], ["flower_yellowA", 180.5, 75.5],
+        ["flower_purpleA", 184.5, 76]] as const) {
+        const fl = kitClone(kit, fn as string, 0.5);
+        if (fl) { fl.position.set(fx as number, D0, fz as number); R.add(fl); }
+      }
     }
     // R6a AUDIT (tidak diubah): (170,78) 1,8 — di luar frame S10c (kiri, 11,3 m dari lensa),
     // di luar S1a/S1b; di S10b hanya ujung kiri frame f1660 (tepi ~0,9 m, surut selama glide),
@@ -1332,7 +1480,7 @@ export class World {
     // "BENGKEL" (z 49.8, shot-8/9 background) and "BELERANG" (z 53.2, shot-8 background).
     // West-wall signs are skipped — no shot-2/3/7 camera ever frames the west wall (verified:
     // the west wall sits >17 deg off-axis in S2a/S3a/S7a).
-    const bladeSign = (word: string, z: number) => {
+    const bladeSign = (word: string, z: number, y: number = D0 + 2.1) => {
       const tex = ctex("blade_" + word, 700, 460, (g) => {
         g.fillStyle = "#8a5a3a"; g.fillRect(0, 0, 700, 460);
         g.fillStyle = "#f6ecd2"; g.fillRect(12, 12, 676, 436);
@@ -1344,15 +1492,17 @@ export class World {
       const face = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.6),
         new THREE.MeshBasicMaterial({ map: tex, color: 0xe6e6e6 }));
       face.layers.set(NOINK); face.position.z = -0.035; face.rotation.y = Math.PI;
-      // arm is LOCAL to the group (group sits at x=5.55, y=D0+2.1): from the sign's top edge to the wall at x=6.0
+      // arm is LOCAL to the group (group sits at x=5.55, y=y): from the sign's top edge to the wall at x=6.0
       const arm = new THREE.Mesh(boxGeo(V(0, 0.33, -0.025), V(0.45, 0.38, 0.025), 0), M.iron);
       grp.add(core, face, arm);
-      grp.position.set(5.55, D0 + 2.1, z);
+      grp.position.set(5.55, y, z);
       grp.traverse((o) => { o.castShadow = true; });
       R.add(grp);
     };
     bladeSign("BENGKEL", 49.8);
-    bladeSign("BELERANG", 53.2);
+    // R7-merge (handoff W2): BELERANG sign was 52% covered by Dunlop's hat in f1391 at y D0+2.1 —
+    // raised +0.6 m (W2 solver range D0+2.6-2.85); Dunlop stays at x 4.6. Verify in R7 still f1391.
+    bladeSign("BELERANG", 53.2, D0 + 2.7);
     // ---- stretching worktable (shot 6 cluster): low planks table at (1.2, D0, 50.2) with rubber
     // strips + a sulfur mound on top. B2 §8 REBUILD: the old top was ONE flat slab in planksHD — in the
     // shade branch it rendered as a single mauve field (S3a f451 ~35% of frame, S3c f601 ~50%, violating
@@ -1424,23 +1574,102 @@ export class World {
       const fl = kitClone(kit, fn as string, 0.5);
       if (fl) { fl.position.set(fx as number, D0, fz as number); R.add(fl); }
     }
-    // ---- rope coil (z 44-48 east cluster, shot-9 foreground): B4 §8 R3 #9 — the old stack (3 tori,
-    // tube 0.07, same centre, one colour) read as a pile of DONUTS in f1361/f1381. Now 4 FLATTER
-    // rings (tube 0.045), staggered centres + alternating hemp tones + tilted top ring, and a loose
-    // tail uncoiling east — a coil of rope, not a stack of rings. Same centre (4.9, 48.2), same
-    // ~0.3 m footprint, still 1.17 m east of the camera->Goodyear sightline.
+    // ---- rope coil (z 44-48 east cluster, shot-9 foreground): R7d-a — B4 §8 R3 #9
+    // (4 cincin pipih BERTUMPUK + ekor) MASIH terbaca sebagai TUMPUKAN BAN di
+    // f1361/f1381 R6: cincin-cincin konsentris yang ditumpuk vertikal = siluet
+    // tumpukan ban, apa pun warnanya. Coil tali yang terbaca = SPIRAL DATAR
+    // (seperti selang tergulung di dek): cincin-cincin konsentris BERBARING di
+    // tanah + 2 lilitan lepas + ekor menjalar — TIDAK ADA tumpukan vertikal
+    // sama sekali. Pusat + footprint SAMA (4.9, 48.2, r ~0,35); tinggi total
+    // 0,06 m (dulu 0,34 m) — tidak mungkin lagi dikira ban, tidak menghalangi
+    // apa pun (sinar S9b ke ban lewat 0,4 m di atasnya).
     {
       const Mrope = lam("rope", () => ({ color: "#b99a6a" }));
       const MropeDark = lam("ropeDark", () => ({ color: "#8a6f45" }));
-      const rings: [number, number, number, number][] = [[0.3, 0.05, 0, 0], [0.28, 0.13, 0.02, 0.01], [0.26, 0.21, -0.02, -0.01], [0.23, 0.29, 0.01, 0.02]];
-      for (let i = 0; i < rings.length; i++) {
-        const [rr, ry, jx, jz] = rings[i];
-        const coil = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.045, 8, 28), i % 2 ? MropeDark : Mrope);
-        coil.rotation.x = Math.PI / 2 + (i === 3 ? 0.1 : 0);
-        coil.position.set(4.9 + jx, D0 + ry, 48.2 + jz); coil.castShadow = true; coil.receiveShadow = true; R.add(coil);
+      const MropeLight = lam("ropeLight", () => ({ color: "#c9a86a" }));
+      const mats = [MropeLight, Mrope, MropeDark, Mrope];
+      const radii = [0.32, 0.25, 0.18, 0.11];
+      for (let i = 0; i < radii.length; i++) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(radii[i], 0.032, 8, 32), mats[i]);
+        ring.rotation.x = Math.PI / 2;
+        ring.position.set(4.9, D0 + 0.032 + i * 0.008, 48.2);
+        ring.castShadow = true; ring.receiveShadow = true; R.add(ring);
       }
-      const tail = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.04, 8, 20, 3.4), MropeDark); // loose end
-      tail.rotation.x = Math.PI / 2; tail.position.set(5.15, D0 + 0.05, 48.35); tail.castShadow = true; R.add(tail);
+      // 2 loose wraps: arcs slightly off-centre (lilitan yang tidak rapi = tali, bukan ban)
+      for (const [rr, aa, ox, oz] of [[0.29, 2.2, 0.03, -0.02], [0.21, 1.8, -0.03, 0.03]] as const) {
+        const arc = new THREE.Mesh(new THREE.TorusGeometry(rr as number, 0.03, 8, 20, aa as number), MropeDark);
+        arc.rotation.x = Math.PI / 2; arc.rotation.z = dj((rr as number) * 40) * 6;
+        arc.position.set(4.9 + (ox as number), D0 + 0.07, 48.2 + (oz as number));
+        arc.castShadow = true; R.add(arc);
+      }
+      // tail: rope snaking east along the ground (2 segments, slight bend) + frayed end
+      const tailSeg = (x0: number, z0: number, x1: number, z1: number) => {
+        const a = V(x0, D0 + 0.03, z0), b = V(x1, D0 + 0.03, z1);
+        const seg = new THREE.Mesh(beamBetween(a, b, 0.03), Mrope);
+        seg.castShadow = true; R.add(seg);
+      };
+      tailSeg(5.2, 48.3, 5.55, 48.15);
+      tailSeg(5.55, 48.15, 5.8, 48.35);
+      const fray = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), MropeLight);
+      fray.position.set(5.82, D0 + 0.035, 48.36); fray.scale.set(1.4, 0.6, 1); R.add(fray);
+    }
+
+    // ---- R7d-c: S8b/S9b cobble foreground — jalan batu di setengah bawah frame
+    // (~40-45%) terbaca KOSONG walau cobbleHD bertekstur: teksturnya mengulang
+    // tiap ~1 m, jadi dari 5-8 m ia menyatu jadi beige datar. Dipecah dengan
+    // VARIASI DATAR (disk tanah/lumut/oker) + RETAK (kotak tipis gelap) +
+    // KERIKIL (gepeng <=0,06 m) + 2 prop kecil DI TEPI. Aturan: jalan tengah
+    // (x -4..4, z 44-48) adalah sightline SEMUA shot 2-9 — TIDAK ADA objek
+    // tegak di sana; semua scatter di sini DATAR (<=0,06 m) kecuali 2 prop
+    // tepi (x +/-5,3, di zona prop jalan). Genangan jalanan (4,4,44,6) r0,28
+    // dihindari (jarak >=0,6 m). Sinar ke kaki tokoh (z 48,6+) lewat >=0,5 m
+    // di atas scatter ini — tidak ada oklusi.
+    {
+      const cobCols = ["#5f7038", "#6b4a2f", "#a08a58", "#8a8578", "#7a5230", "#937a4a"];
+      const cobDiscs: [number, number, number, number][] = [
+        [-2.5, 44.8, 0.45, 0], [-0.5, 45.2, 0.5, 1], [1.8, 44.6, 0.4, 2],
+        [3.2, 45.4, 0.55, 3], [-3.4, 46.2, 0.5, 4], [0.6, 46.4, 0.45, 5],
+        [2.6, 46.6, 0.5, 0], [-1.6, 46.8, 0.4, 1], [4.0, 46.0, 0.45, 2],
+        [-0.8, 44.5, 0.35, 3],
+      ];
+      for (const [px, pz, pr, ci] of cobDiscs) {
+        const pm = new THREE.Mesh(new THREE.CircleGeometry(pr, 12),
+          lam("cobHue" + px + "_" + pz, () => ({ color: cobCols[ci] })));
+        pm.rotation.x = -Math.PI / 2; pm.rotation.z = dj(px * 3 + pz) * 6;
+        pm.position.set(px, D0 + 0.02, pz); pm.receiveShadow = true; R.add(pm);
+      }
+      for (const [rx, rz, rl, rr] of [[-2.0, 45.6, 0.8, 0.5], [0.2, 45.8, 0.6, -0.4],
+        [2.2, 45.0, 0.7, 1.1], [-3.0, 45.2, 0.6, 0.2], [1.2, 46.2, 0.9, -0.9],
+        [3.6, 46.4, 0.5, 0.7], [-1.0, 46.0, 0.7, 1.4], [0.0, 44.9, 0.5, -0.2]] as const) {
+        const cr = new THREE.Mesh(new THREE.BoxGeometry(rl as number, 0.02, 0.025),
+          lam("cobCrack" + (rx as number), () => ({ color: "#2e2620" })));
+        cr.position.set(rx as number, D0 + 0.025, rz as number);
+        cr.rotation.y = rr as number; cr.receiveShadow = true; R.add(cr);
+      }
+      for (const [px, pz, pr, ci] of [[-2.8, 45.4, 0.08, 0], [-1.2, 45.0, 0.06, 1],
+        [0.9, 45.6, 0.09, 2], [2.9, 44.9, 0.07, 0], [-3.6, 46.6, 0.08, 1],
+        [1.5, 46.8, 0.06, 2], [3.9, 45.8, 0.09, 0], [-0.2, 46.6, 0.07, 1],
+        [2.0, 46.2, 0.06, 2], [-2.2, 46.4, 0.08, 0], [0.4, 44.7, 0.06, 1],
+        [3.3, 45.9, 0.07, 2]] as const) {
+        const pb = new THREE.Mesh(new THREE.SphereGeometry(pr as number, 8, 6),
+          lam("cobPeb" + (px as number) + "_" + (pz as number), () => ({ color: cobCols[(ci as number) % 6] })));
+        pb.position.set(px as number, D0 + 0.02, pz as number);
+        pb.scale.y = 0.55; pb.rotation.y = dj((px as number) * 7 + (pz as number)) * 3;
+        pb.castShadow = true; pb.receiveShadow = true; R.add(pb);
+      }
+      // 2 prop kecil DI TEPI (zona prop x +/-5,2..5,8): tumpukan jerami mini di
+      // mulut jalan timur + papan patah gepeng di tepi barat — keduanya rendah
+      // (<=0,30 m) + di luar sinar ke subjek. Jerami (5,3,45,1) r0,18: HANYA
+      // bersentuhan dengan tong (4,9,44,8) — TIDAK menembus bak gerobak
+      // (muka barat x=5,53; jerami maks x 5,48). S9a: jerami 0,1 m dari sumbu
+      // kamera, 7 m jauhnya = prop foreground bawah-tengah, bukan oklusi;
+      // S8b/S9b: keduanya di tepi/out frame.
+      const strawPile = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.3, 10),
+        lam("cobStraw", () => ({ map: strawHD() })));
+      strawPile.position.set(5.3, D0 + 0.15, 45.1); strawPile.castShadow = true; R.add(strawPile);
+      const plank = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.04, 0.12), M.wood);
+      plank.position.set(-5.2, D0 + 0.02, 45.3); plank.rotation.y = 0.7;
+      plank.castShadow = true; plank.receiveShadow = true; R.add(plank);
     }
 
     // water: its own mesh so the ripples can drift

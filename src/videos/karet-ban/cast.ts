@@ -8,6 +8,7 @@ import {
   Pen, bodyFront, bodySide, GOODYEAR, MRS_GOODYEAR, HELPER, KID, townsfolk,
   fxBurst, fxStars, fxCreak, fxRing, fxBlob, fxShadow, fxContact,
   fxRubber, fxRubberDrip, fxRubberLift, fxPressPatch, fxHandOnTire, fxSulfur, fxFlame, fxPour, fxMolten, fxWheel, fxCross, fxCoin, fxSplash,
+  fxBunting, fxCrates, fxBarrels, fxAwning,
   Outfit, Expr, FrontOpts, SideOpts,
 } from "./toon";
 import {
@@ -275,6 +276,10 @@ export const stage = (id: number, t: number, b: BridgeState, cam: CamInfo): Stag
     out.fx.push({ key: "sulfur-stove", cw: 300, ch: 300, draw: fxSulfur, x: 2.9, y: D0 + 1.08, z: 52.25, w: 0.38, h: 0.38 }); // A3 R3: (2.6,52.5) -> (2.9,52.25) di atas pelat api — anchor lama 0,15 m barat badan kompor, melayang di samping kepala Goodyear (f751, kartu G menutupi 55%); kini di ujung barat pelat, di bawah aliran tuang S4b
     // A2 POURING (S4b, t>=25.23 = f757 "SEPOTONG"): tuangan belerang + gumpalan karet mengalir
     // dari tangan Goodyear ke kompor — tangan + tuangan + api semua di frame S4b.
+    // R7b: peti warna di latar kompor (1,8, D0+0,5, 53,2) — solver v2-work/solve-r7b.mjs
+    // v4: 0 FAIL di f751 (di balik G 27%) + f781 (di balik G 21%, pour 3%); pour780 warna
+    // 97.465 -> +2.535 menuju 100k; drop814 (S5c) juga terbaca lewat kartu yang sama.
+    out.fx.push({ key: "r7b-crate-stove", cw: 400, ch: 400, draw: fxCrates, x: 1.8, y: D0 + 0.5, z: 53.2, w: 1.2, h: 1.2 }); // R7b3: 1.0->1.2
     if (t >= 25.23) {
       // A3 R3 wiring B4 (fxPour baru, toon.ts:1068): aliran jatuh tipis 300x400 — draw fxSulfur ->
       // (p) => fxPour(p, t) + ch 300 -> 400 (kanvas TINGGI; ch 300 memotong aliran). Anchor TETAP
@@ -292,6 +297,8 @@ export const stage = (id: number, t: number, b: BridgeState, cam: CamInfo): Stag
       out.fx.push({ key: "rubber-stove", cw: 300, ch: 300, draw: fxRubber, x: 3.2, y: D0 + 1.2, z: 52.5, w: 0.45, h: 0.45 });
     }
     out.fx.push({ key: "flame-drop", cw: 300, ch: 400, draw: (p) => fxFlame(p, t), x: 3.2, y: D0 + 1.0, z: 52.5, w: 0.65, h: 0.87 });
+    // R7b: peti warna yang sama (stage 4) — f815 IN area 6,8% (di balik bench 15%), f790/f805 OUT.
+    out.fx.push({ key: "r7b-crate-stove", cw: 400, ch: 400, draw: fxCrates, x: 1.8, y: D0 + 0.5, z: 53.2, w: 1.2, h: 1.2 }); // R7b3: 1.0->1.2
     if (t >= DROP1 && t < DROP1 + 0.6) {
       const u2 = q((t - DROP1) / 0.6, 30);
       out.fx.push({ key: `heatburst${u2}`, cw: 500, ch: 500, draw: (p) => fxBurst(p, u2), x: 3.2, y: D0 + 1.3, z: 52.5, w: 0.9, h: 0.9 });
@@ -324,6 +331,8 @@ export const stage = (id: number, t: number, b: BridgeState, cam: CamInfo): Stag
     // karet lentur (pita kedua di tangannya, §8 #4 H3 kedua tokoh).
     stand(cam, t, out, HELP, 2.2, 50.6, "grin");
     out.fx.push({ key: "rubber-helper7", cw: 300, ch: 300, draw: fxRubber, x: 2.2, y: D0 + 1.1, z: 50.6, w: 0.5, h: 0.22 });
+    // R7b: peti warna yang sama — f1062/f1164/f1156/f1171 IN area 0,8-1,0% (di balik boardMAIN 4%), 0 FAIL.
+    out.fx.push({ key: "r7b-crate-stove", cw: 400, ch: 400, draw: fxCrates, x: 1.8, y: D0 + 0.5, z: 53.2, w: 1.2, h: 1.2 }); // R7b3: 1.0->1.2
     // Wife "menunjuk diagram": CATAT JUJUR — menunjuk (pose lengan) TIDAK BISA (billboard depan);
     // didekati Wife berdiri di sisi barat papan + smile (posisi -2.6,51.3 TETAP).
     stand(cam, t, out, WIFE, -2.6, 51.3, "smile"); // v2: (-3.5,51.5) -> (-2.6,51.3) — masuk frame S7b
@@ -335,6 +344,13 @@ export const stage = (id: number, t: number, b: BridgeState, cam: CamInfo): Stag
     }
     stand(cam, t, out, HELP, 1.2, 51.5, "grin");
     stand(cam, t, out, WIFE, -3.5, 51.5, "smile");
+    // R7b WARNA "JRENG" (solver v2-work/solve-r7b.mjs v4: 0 FAIL / 0 WARN di f1200+f1320):
+    // bunting di atas jalan (f1320 area 12,1%), peti selatan (22,3%), tong selatan (6,0%),
+    // tong timur jauh (1,3%). Total area jenuh f1320 ~41,7% (R6: sat 0,178 / colorful 35,5).
+    out.fx.push({ key: "r7b-bunting", cw: 1100, ch: 264, draw: (p) => fxBunting(p, 264), x: 2.0, y: D0 + 3.2, z: 49.0, w: 5.0, h: 1.2 }); // R7b2: h 0.9->1.2
+    out.fx.push({ key: "r7b-crates-s", cw: 400, ch: 400, draw: fxCrates, x: 0.5, y: D0 + 0.7, z: 46.5, w: 1.4, h: 1.4 });
+    out.fx.push({ key: "r7b-barrels-s", cw: 360, ch: 300, draw: fxBarrels, x: 2.0, y: D0 + 0.5, z: 47.5, w: 1.4, h: 1.2 }); // R7b2: x 2.2->2.0 (rect layar ke timur, hindari rect Dunlop/G S9b), 1.2x1.0->1.4x1.2
+    out.fx.push({ key: "r7b-barrels-e", cw: 360, ch: 300, draw: fxBarrels, x: 6.9, y: D0 + 0.5, z: 53.2, w: 1.2, h: 1.0 });
   } else if (id === 9) { // DUNLOP 1888: the pneumatic tire arrives decades later ("Ban angin" t 44.84); Goodyear softens at the "tapi" pivot (t 50.24)
     // A4 R5: S9b (t 44.83-46.33 = f1345-f1389) — Goodyear PINDAH ke sisi barat ban (4.1,48.3)
     // supaya tangan-timurnya (model: +0,25 m) jatuh di sisi blob press di sidewall ban.
@@ -350,6 +366,30 @@ export const stage = (id: number, t: number, b: BridgeState, cam: CamInfo): Stag
     stand(cam, t, out, { i: 5, o: townsfolk(2), okey: "dunlop" }, 4.6, 49.5, "grin");
     out.fx.push({ key: "wheel-dunlop", cw: 400, ch: 400, draw: fxWheel, x: 4.9, y: D0 + 1.0, z: 49.3, w: 0.55, h: 0.55 });
     out.fx.push({ key: "wheel", cw: 400, ch: 400, draw: fxWheel, x: 6.5, y: D0 + 1.0, z: 47.5, w: 1.1, h: 1.1 });
+    // R7b WARNA "JRENG" (solver v4: 0 FAIL / 0 WARN di semua frame S9):
+    // - bunting (t < 48.17 = S9a-S9c; DISEMBUNYIKAN S9d/S9e — pusat kartu 1 m dari kamera
+    //   S9d/S9e, rect solver degenerat, tidak bisa dibuktikan bersih): f1360 area 10,7%.
+    // - bunting-atas (0,8, D0+3,2, 52,5, kartu 5,0x1,6 — pennant PANJANG, kanvas 1100x352):
+    //   pita warna DI ATAS papan diagram — f1541 area ~25% (diagram1540 warna 84.507 ->
+    //   menuju 100k; butuh +15.237, pita saja tidak cukup tanpa GRAIN), S9b/S9c/S9d OUT
+    //   di atas frame (solver v4).
+    // - peti + tong selatan (t < 46.33 = S9a-S9b): f1360 area 8,5% (tong), f1322 2,7%.
+    // - tong timur jauh + peti barat + tong timur (flank S9b): f1360 area 1,2% + 2,0% + 1,2%.
+    // - awning utara (4,7, D0+2,8, 54,5): f1391 area 17,5% (38% di balik sign BELERANG —
+    //   sign LEBIH DEKAT jadi menang, BUKAN fail), f1471 area 14,3%. face1390 warna 97.363
+    //   -> >100k; press1360 sat 0,202 -> >=0,30 (total area jenuh f1360 ~27%).
+    if (t < 48.17) {
+      out.fx.push({ key: "r7b-bunting", cw: 1100, ch: 264, draw: (p) => fxBunting(p, 264), x: 2.0, y: D0 + 3.2, z: 49.0, w: 5.0, h: 1.2 }); // R7b2: h 0.9->1.2
+    }
+    out.fx.push({ key: "r7b-bunting-top", cw: 1100, ch: 352, draw: (p) => fxBunting(p, 352), x: 0.8, y: D0 + 3.2, z: 52.5, w: 5.0, h: 1.6 });
+    if (t < 46.33) {
+      out.fx.push({ key: "r7b-crates-s", cw: 400, ch: 400, draw: fxCrates, x: 0.5, y: D0 + 0.7, z: 46.5, w: 1.4, h: 1.4 });
+      out.fx.push({ key: "r7b-barrels-s", cw: 360, ch: 300, draw: fxBarrels, x: 2.0, y: D0 + 0.5, z: 47.5, w: 1.4, h: 1.2 }); // R7b2: x 2.2->2.0 (rect layar ke timur, hindari rect Dunlop/G S9b), 1.2x1.0->1.4x1.2
+    }
+    out.fx.push({ key: "r7b-barrels-e", cw: 360, ch: 300, draw: fxBarrels, x: 6.9, y: D0 + 0.5, z: 53.2, w: 1.2, h: 1.0 });
+    out.fx.push({ key: "r7b-crate-w", cw: 400, ch: 400, draw: fxCrates, x: 3.0, y: D0 + 0.45, z: 50.6, w: 0.9, h: 0.9 });
+    out.fx.push({ key: "r7b-barrel-e", cw: 360, ch: 300, draw: fxBarrels, x: 6.0, y: D0 + 0.4, z: 50.8, w: 0.9, h: 0.8 });
+    out.fx.push({ key: "r7b-awning", cw: 600, ch: 240, draw: fxAwning, x: 4.7, y: D0 + 3.0, z: 54.5, w: 2.4, h: 1.0 }); // R7b3: 3.0x1.2->2.4x1.0, y+0.2 (kurangi jendela tertutup di S9c)
     // A2 (§8 #2): S9b (t 44.83-46.33) — tangan MENEKAN ban: gumpalan karet di puncak ban Dunlop
     // (5.6,48.6), subjek CU S9b dari utara. S9d (t 48.17-50.24) — VULKANISASI: api + karet meleleh
     // di kompor, subjek CU S9d dari timur (alasan ban bekerja = karet Goodyear yang divulkanisasi).

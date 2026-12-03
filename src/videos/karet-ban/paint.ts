@@ -91,10 +91,17 @@ export const beam = () => ctex("beam", 256, 256, (g, r) => {
   // B2 §8: grain diperkuat (alpha .16 -> .30, 22 -> 30 garis + 8 garis terang) — beam() lama terlalu
   // pucat sehingga kayu M.wood nyaris datar; M.wood TERVERIFIKASI memakai beam() (tekstur kayu), BUKAN stoneHD.
   g.fillStyle = "#b07a42"; g.fillRect(0, 0, 256, 256);
-  g.strokeStyle = "rgba(85,48,20,.3)"; g.lineWidth = 2.5;
-  for (let i = 0; i < 30; i++) { const y = r() * 256; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(90, y + 5, 170, y - 5, 256, y); g.stroke(); }
-  g.strokeStyle = "rgba(255,225,180,.28)"; g.lineWidth = 2;
+  g.strokeStyle = "rgba(85,48,20,.38)"; g.lineWidth = 2.5;
+  for (let i = 0; i < 36; i++) { const y = r() * 256; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(90, y + 5, 170, y - 5, 256, y); g.stroke(); }
+  g.strokeStyle = "rgba(255,225,180,.32)"; g.lineWidth = 2;
   for (let i = 0; i < 8; i++) { const y = r() * 256; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(90, y - 4, 170, y + 4, 256, y); g.stroke(); }
+  for (let i = 0; i < 3; i++) { // R7d-paint (e): knots — the flat brown beam band behind Dunlop's hat
+    // (f1391, ~8% of frame) has no internal mark at all; a knot ring breaks it at any distance.
+    const kx = 30 + r() * 196, ky = 30 + r() * 196;
+    g.strokeStyle = "rgba(70,32,10,0.5)"; g.lineWidth = 2;
+    g.beginPath(); g.ellipse(kx, ky, 10, 6, 0, 0, TAU); g.stroke();
+    g.fillStyle = "rgba(150,88,38,0.3)"; g.beginPath(); g.ellipse(kx, ky, 5, 3, 0, 0, TAU); g.fill();
+  }
 });
 
 export const water = () => ctex("water", 512, 512, (g, r) => {
@@ -357,15 +364,24 @@ export const benchHD = () => ctex("benchHD", 1024, 256, (g, r) => {
   // broad tone drift: vertical bands (y-uniform) so every v-slice has light + dark wood
   for (let k = 0; k < 7; k++) {
     const x = U(r, 0, W), rad = U(r, 90, 220), light = r() > 0.5;
-    wrapX(W, x - rad * 2, rad * 4, (xx) => blotch(g, xx + rad * 2, H / 2, rad, 2, light ? "232,178,110" : "140,90,40", light ? 0.22 : 0.2));
+    wrapX(W, x - rad * 2, rad * 4, (xx) => blotch(g, xx + rad * 2, H / 2, rad, 2, light ? "232,178,110" : "140,90,40", light ? 0.28 : 0.26));
   }
   for (let k = 0; k < 22; k++) { // long dark grain, clearly visible — never as dark as a seam
     const light = r() < 0.22;
     grain(g, r, W, U(r, 0, W), U(r, 10, H - 10), U(r, 500, 1100), U(r, 2, 7), U(r, 2, 3.5),
-      light ? "rgba(255,228,180,0.3)" : "rgba(96,50,16,0.42)");
+      light ? "rgba(255,228,180,0.35)" : "rgba(96,50,16,0.5)");
   }
   for (let k = 0; k < 5; k++) // a few longer figure lines (darker, still thinner than a seam)
-    grain(g, r, W, U(r, 0, W), U(r, 20, H - 20), U(r, 800, 1100), U(r, 3, 8), 3, "rgba(70,32,10,0.5)");
+    grain(g, r, W, U(r, 0, W), U(r, 20, H - 20), U(r, 800, 1100), U(r, 3, 8), 3, "rgba(70,32,10,0.55)");
+  for (let k = 0; k < 2; k++) { // R7d-paint (e): knots — the shaded bench TOP in f815/f451 reads as one
+    // flat dark field because grain alone does not survive the shade branch; a knot is a compact
+    // dark ring + pale centre that stays visible at any light.
+    const kx = U(r, 120, W - 120), ky = U(r, 50, H - 50);
+    g.strokeStyle = "rgba(105,55,22,0.55)"; g.lineWidth = 2.5;
+    g.beginPath(); g.ellipse(kx, ky, 16, 9, 0, 0, TAU); g.stroke();
+    g.fillStyle = "rgba(150,88,38,0.35)"; g.beginPath(); g.ellipse(kx, ky, 9, 5, 0, 0, TAU); g.fill();
+    g.fillStyle = "rgba(255,232,195,0.3)"; g.beginPath(); g.ellipse(kx - 3, ky - 2, 3, 1.5, 0, 0, TAU); g.fill();
+  }
   // saw marks: short diagonal ticks, sparse
   g.strokeStyle = "rgba(90,50,18,0.28)"; g.lineWidth = 2;
   for (let k = 0; k < 12; k++) {
@@ -384,9 +400,12 @@ export const benchHD = () => ctex("benchHD", 1024, 256, (g, r) => {
 /** MAT pass: warm palettes per key. The two-tone shade multiplies by a blue-violet (shade.ts), so the old neutral
  *  greys rendered lavender on every shaded tower / quay face; warm sandstone / cream albedos stay warm in shade. */
 // MAT round 3: saturation -35 % (HSL) on every stone palette -> neutral warm grey / beige, not cream-pink
+// R7-warna-jreng: towerHD BREAKS the round-3 rule on purpose — saturated brick red/ochre + pale mortar
+// (mirror of the stove brick() recipe), because the S8b tower wall in f1320 is the single biggest grey
+// field in the street shots (parent brief (a)). Revert = restore the old towerHD line below.
 const STONE_PAL: Record<string, { cols: string[]; mortar: string }> = {
   stoneHD: { cols: ["#d6c4a8", "#cbb89c", "#decfb5", "#c2ae91", "#d0bea2"], mortar: "#a08e76" },
-  towerHD: { cols: ["#d6c4a8", "#cbb89c", "#decfb5", "#c2ae91", "#d0bea2"], mortar: "#a08e76" },
+  towerHD: { cols: ["#b4502f", "#a8482a", "#c05a35", "#96401f", "#cf6a3a"], mortar: "#e8d3b4" },
   tstoneHD: { cols: ["#e2d5bc", "#d7c8ac", "#e9dec9", "#ccbca1"], mortar: "#a69881" },
   wallHD: { cols: ["#c3b198", "#b8a68b", "#cdbda3", "#af9c83", "#beac94"], mortar: "#887762" },
   copeHD: { cols: ["#e5d9c1", "#dbcdb5", "#ebe1ce", "#d3c4ac"], mortar: "#a99982" },
@@ -396,10 +415,21 @@ const STONE_BIG = new Set(["towerHD", "tstoneHD", "wallHD", "stoneHD"]);
 export const stoneHD = (key = "stoneHD", cols = ["#ddd0bf", "#d3c5b3", "#e5d9c9", "#cabba8"], mortar = "#a39584") => {
   const pal = STONE_PAL[key];
   if (pal) { cols = pal.cols; mortar = pal.mortar; }
+  // R7d-paint (a): the S8b tower wall (stoneHD "towerHD", M.tower) reads as ONE flat grey-lavender
+  // field in f1320 (~40% of frame) — the twoTone day shade washes the warm cream into grey and the
+  // old +-10% per-block jitter is invisible at 7-10 m. Tower (and, milder, every stone key): much
+  // stronger per-block value/hue spread incl. dark clinker + pale blocks, DARKER mortar for joint
+  // contrast, more + longer cracks, heavier grime. Other keys keep the same structure, only the
+  // distribution widens — the direction is strictly more variation, never flatter.
+  const tower = key === "towerHD";
+  // R7-warna-jreng: towerHD IS now brick-red (palette above, mirror of the stove brick() recipe
+  // that reads great in f1471) with PALE mortar — the pale joints are the contrast carrier, so the
+  // tower mortar is NOT darkened. Every other stone key keeps its warm-grey mortar, darkened 0.85x.
+  const mortarC = tower ? mortar : dim(mortar, 0.85);
   const S = STONE_BIG.has(key) ? 2048 : 1024;
   const t = ctex(key, S, S, (g, r) => {
     const RH = 128, J = 7;
-    g.fillStyle = mortar; g.fillRect(0, 0, S, S);
+    g.fillStyle = mortarC; g.fillRect(0, 0, S, S);
     for (let row = 0; row < S / RH; row++) {
       const y = row * RH, ws: number[] = [];
       let sum = 0;
@@ -407,13 +437,17 @@ export const stoneHD = (key = "stoneHD", cols = ["#ddd0bf", "#d3c5b3", "#e5d9c9"
       const k = S / sum; // stretch so every course closes exactly on the tile width
       let x = (row % 2) * 140 + U(r, 0, 60);
       for (const w0 of ws) {
-        const w = w0 * k, col = jit(r, pick(r, cols), 0.1, 5, 0.18), dl = U(r, -1, 1);
+        const w = w0 * k;
+        let col = jit(r, pick(r, cols), tower ? 0.2 : 0.16, tower ? 8 : 6, 0.2);
+        const oc = r(); // ~1 in 12 blocks much darker (clinker) or much paler (sun-bleached)
+        if (oc < 0.07) col = dim(col, 0.58); else if (oc > 0.93) col = dim(col, 1.28);
+        const dl = U(r, -1, 1);
         const sp = Array.from({ length: 16 }, () => [r(), r(), U(r, 1, 2.2), r() < 0.6 ? 1 : 0]);
-        const crack = r() < 0.15 ? Array.from({ length: 4 }, () => [r(), r()]) : null;
+        const crack = r() < (tower ? 0.34 : 0.24) ? Array.from({ length: 4 }, () => [r(), r()]) : null;
         wrapX(S, x % S, w, (xx) => {
           const X = xx + J / 2, Y = y + J / 2, BW = w - J, BH = RH - J;
           rr(g, X, Y, BW, BH, 5); g.fillStyle = col; g.fill();
-          g.fillStyle = dl > 0 ? `rgba(255,252,245,${0.07 * dl})` : `rgba(70,55,45,${-0.06 * dl})`; g.fill();
+          g.fillStyle = dl > 0 ? `rgba(255,252,245,${0.1 * dl})` : `rgba(70,55,45,${-0.09 * dl})`; g.fill();
           g.fillStyle = "rgba(255,252,245,0.22)"; g.fillRect(X + 3, Y, BW - 6, 6);        // top bevel
           g.fillStyle = "rgba(255,252,245,0.10)"; g.fillRect(X, Y + 4, 4, BH - 8);        // left bevel
           g.fillStyle = "rgba(70,55,45,0.14)"; g.fillRect(X + 3, Y + BH - 5, BW - 6, 5); // bottom shade
@@ -422,7 +456,7 @@ export const stoneHD = (key = "stoneHD", cols = ["#ddd0bf", "#d3c5b3", "#e5d9c9"
             g.beginPath(); g.arc(X + 6 + u * (BW - 12), Y + 8 + v * (BH - 16), s, 0, TAU); g.fill();
           }
           if (crack) {
-            g.strokeStyle = "rgba(110,90,70,0.45)"; g.lineWidth = 1.2; g.beginPath();
+            g.strokeStyle = "rgba(110,90,70,0.5)"; g.lineWidth = 1.4; g.beginPath();
             crack.forEach(([u, v], i) => { const px = X + 10 + u * (BW - 20), py = Y + 10 + v * (BH - 20); if (i) g.lineTo(px, py); else g.moveTo(px, py); });
             g.stroke();
           }
@@ -430,16 +464,24 @@ export const stoneHD = (key = "stoneHD", cols = ["#ddd0bf", "#d3c5b3", "#e5d9c9"
         x += w;
       }
     }
+    if (tower) { // 3 long jagged cracks running down several courses (tower only)
+      for (let i = 0; i < 3; i++) {
+        let x = U(r, 60, S - 60), y = U(r, 0, S * 0.4);
+        g.strokeStyle = "rgba(88,70,52,0.55)"; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y);
+        for (let s = 0; s < 7; s++) { x += U(r, -26, 26); y += U(r, 40, 90); g.lineTo(x, y); }
+        g.stroke();
+      }
+    }
     // sparse grime: soft dirt patches across several blocks and a few rain streaks (break the tile repetition)
     const n = (S / 1024) ** 2;
-    for (let i = 0; i < 14 * n; i++) {
+    for (let i = 0; i < (tower ? 26 : 20) * n; i++) {
       const x = U(r, 0, S), y = U(r, 0, S), rad = U(r, 50, 170), dark = r() < 0.75;
-      wrap2(S, S, x, y, rad * 1.4, (xx, yy) => blotch(g, xx, yy, rad, 1.4, dark ? "105,82,55" : "255,246,225", dark ? U(r, 0.07, 0.13) : 0.09));
+      wrap2(S, S, x, y, rad * 1.4, (xx, yy) => blotch(g, xx, yy, rad, 1.4, dark ? "105,82,55" : "255,246,225", dark ? U(r, 0.09, 0.17) : 0.1));
     }
     for (let i = 0; i < 8 * n; i++) {
       const x = U(r, 0, S), y = U(r, 0, S * 0.8), w = U(r, 8, 26), h = U(r, 90, 300);
       const gr = g.createLinearGradient(0, y, 0, y + h);
-      gr.addColorStop(0, "rgba(95,75,52,0.14)"); gr.addColorStop(1, "rgba(95,75,52,0)");
+      gr.addColorStop(0, "rgba(95,75,52,0.16)"); gr.addColorStop(1, "rgba(95,75,52,0)");
       wrapX(S, x, w, (xx) => { g.fillStyle = gr; g.fillRect(xx, y, w, h); });
     }
     for (let i = 0; i < 160 * n; i++) { // pebble-size dark / light pits
@@ -458,9 +500,23 @@ export const stoneHD = (key = "stoneHD", cols = ["#ddd0bf", "#d3c5b3", "#e5d9c9"
 export const cobbleHD = () => { const t = ctex("cobbleHD", 2048, 2048, (g, r) => {
   // MAT pass: 2048 px = 8 m shown at repeat 0.5 (same sett size, half the repeats), warm granite (neutral greys went
   // lavender in shade), +-10 % per-sett value / hue jitter, sparse dirt, pebbles in the joints
+  // R7d-paint (b): the street foreground fills ~40-45% of f1320/f1361/f1156, and at that scale the old
+  // +-10% jitter + soft per-sett gradient read as ONE warm-tan field (worse in the twoTone shade, where
+  // the whole mid-street goes grey-blue). Stronger spread (+-18%), harder top-light / bottom-shade per
+  // sett, bigger speckles, hairline cracks, damp/worn dark setts, pale sun-bleached setts, stains and
+  // the odd moss dab in a joint — so the foreground reads as individual stones at any distance.
   const S = 2048, N = 48, CH = S / N, J = 5;
-  g.fillStyle = "#867967"; g.fillRect(0, 0, S, S);
-  const cols = ["#c4b6a0", "#b8aa93", "#cdc1ab", "#af9f88", "#c7baa3", "#bdb19b", "#b8ad9c"]; // round 3: sat -35 %
+  // R7d-paint v2: joint base DARKENED (#867967 -> #5d5347) — the old mid-tone joint grid was
+  // nearly the same luminance as the mid-tone saturated setts, so Sobel (grayscale L, T=120)
+  // lost the sett boundaries (edge 21.2% -> 13.3% in the v1 recolour). Dark joints + a crisp
+  // outline ring per sett restore the luminance edges while the saturated hues stay.
+  g.fillStyle = "#5d5347"; g.fillRect(0, 0, S, S);
+  // R7-warna-jreng (b): warm/cool CONTRAST per sett, not one beige — terracotta red-brown + cool slate
+  // blue-grey + ochre yellow setts mixed with the warm granite, plus a deep-red and a golden accent
+  // sett. pick() is uniform over this list: 4/13 granite, 3/13 terracotta, 2/13 slate, 2/13 ochre,
+  // 2/13 saturated accent. Saturated albedos survive the blue-violet shade branch; beige does not.
+  const cols = ["#c4b6a0", "#b8aa93", "#cdc1ab", "#b8ad9c",
+    "#a85a38", "#96502f", "#b4623f", "#7d8894", "#6e7a88", "#c99a4a", "#d4a94f", "#8a3a24", "#d9a83a"];
   for (let row = 0; row < N; row++) {
     const y = row * CH, ws: number[] = [];
     let sum = 0;
@@ -468,33 +524,56 @@ export const cobbleHD = () => { const t = ctex("cobbleHD", 2048, 2048, (g, r) =>
     const k = S / sum;
     let x = U(r, 0, 60);
     for (const w0 of ws) {
-      const w = w0 * k, col = jit(r, pick(r, cols), 0.1, 6, 0.2), dy = U(r, -1.5, 1.5), rad = U(r, 7, 12);
-      const sp = Array.from({ length: 3 }, () => [r(), r(), r() < 0.5 ? 1 : 0]);
+      const w = w0 * k;
+      let col = jit(r, pick(r, cols), 0.18, 8, 0.22);
+      const oc = r(); // R7d-paint v2: bimodal luminance extremes WIDENED (1/12+1/16 -> 1/8+1/8,
+      // 0.60/1.24 -> 0.55/1.35) — adjacent mid-tone setts had too little luminance contrast
+      // for Sobel; near-black damp + near-white bleached setts restore it.
+      if (oc < 0.12) col = dim(col, 0.55); else if (oc > 0.88) col = dim(col, 1.35);
+      const dy = U(r, -1.5, 1.5), rad = U(r, 7, 12);
+      const sp = Array.from({ length: 6 }, () => [r(), r(), r() < 0.5 ? 1 : 0]);
+      const crack = r() < 0.18 ? Array.from({ length: 3 }, () => [r(), r()]) : null;
       wrapX(S, x % S, w, (xx) => {
         const X = xx + J / 2, Y = y + J / 2 + dy, W = w - J, H = CH - J;
         rr(g, X, Y, W, H, rad); g.fillStyle = col; g.fill();
         g.save(); rr(g, X, Y, W, H, rad); g.clip();
         const gr = g.createLinearGradient(X, Y, X + W * 0.6, Y + H);
-        gr.addColorStop(0, "rgba(255,250,240,0.20)"); gr.addColorStop(0.5, "rgba(255,250,240,0)"); gr.addColorStop(1, "rgba(70,58,45,0.16)");
+        gr.addColorStop(0, "rgba(255,250,240,0.28)"); gr.addColorStop(0.5, "rgba(255,250,240,0)"); gr.addColorStop(1, "rgba(70,58,45,0.24)");
         g.fillStyle = gr; g.fillRect(X, Y, W, H);
         g.restore();
+        // R7d-paint v2: crisp dark outline ring per sett (hard Sobel edge at every boundary —
+        // the soft top-light gradient alone left sett edges blurred into the joint).
+        rr(g, X, Y, W, H, rad); g.strokeStyle = "rgba(60,48,38,0.42)"; g.lineWidth = 1.6; g.stroke();
         for (const [u, v, d] of sp) {
-          g.fillStyle = d ? "rgba(90,80,68,0.35)" : "rgba(255,255,255,0.3)";
-          g.beginPath(); g.arc(X + 5 + u * (W - 10), Y + 5 + v * (H - 10), 1.4, 0, TAU); g.fill();
+          g.fillStyle = d ? "rgba(90,80,68,0.4)" : "rgba(255,255,255,0.35)";
+          g.beginPath(); g.arc(X + 5 + u * (W - 10), Y + 5 + v * (H - 10), 2, 0, TAU); g.fill();
+        }
+        if (crack) { // hairline crack across the sett
+          g.strokeStyle = "rgba(70,58,45,0.5)"; g.lineWidth = 1.4; g.beginPath();
+          crack.forEach(([u, v], i) => { const px = X + 4 + u * (W - 8), py = Y + 4 + v * (H - 8); if (i) g.lineTo(px, py); else g.moveTo(px, py); });
+          g.stroke();
         }
       });
       x += w;
     }
   }
-  for (let i = 0; i < 40; i++) { // damp / worn / sun-bleached patches
+  for (let i = 0; i < 60; i++) { // damp / worn / sun-bleached patches
     const x = U(r, 0, S), y = U(r, 0, S), rad = U(r, 60, 220), d = r() < 0.7;
-    wrap2(S, S, x, y, rad * 1.3, (xx, yy) => blotch(g, xx, yy, rad, 1.3, d ? "90,70,48" : "255,244,220", d ? U(r, 0.06, 0.12) : 0.1));
+    wrap2(S, S, x, y, rad * 1.3, (xx, yy) => blotch(g, xx, yy, rad, 1.3, d ? "90,70,48" : "255,244,220", d ? U(r, 0.08, 0.15) : 0.12));
   }
-  for (let i = 0; i < 260; i++) { // pebbles and grit dabs (ref: sparse cream pebble dabs), some dark
+  for (let i = 0; i < 340; i++) { // pebbles and grit dabs (ref: sparse cream pebble dabs), some dark
     const x = U(r, 0, S), y = U(r, 0, S), rx = U(r, 2, 5), d = r() < 0.4;
     wrap2(S, S, x, y, 8, (xx, yy) => {
       g.fillStyle = d ? "rgba(95,78,58,0.55)" : pick(r, ["rgba(245,232,205,0.8)", "rgba(230,214,185,0.8)"]);
       g.beginPath(); g.ellipse(xx, yy, rx, rx * 0.75, 0, 0, TAU); g.fill();
+    });
+  }
+  for (let i = 0; i < 14; i++) { // moss dabs in the joints (green breaks the tan/grey field)
+    // R7d-paint v2: 26 -> 14 dabs, lower alpha — moss was softening the dark joint grid.
+    const x = U(r, 0, S), y = U(r, 0, S);
+    wrap2(S, S, x, y, 10, (xx, yy) => {
+      g.fillStyle = pick(r, ["rgba(96,128,58,0.42)", "rgba(74,104,44,0.38)", "rgba(120,150,70,0.32)"]);
+      g.beginPath(); g.ellipse(xx, yy, U(r, 3, 7), U(r, 2, 4), 0, 0, TAU); g.fill();
     });
   }
 });
@@ -537,13 +616,13 @@ export const roofHD = (col: string, slate = false) => ctex("roofHD" + col, 1024,
 export const grassHD = () => ctex("grassHD", 1024, 1024, (g, r) => {
   const S = 1024;
   g.fillStyle = "#8a9455"; g.fillRect(0, 0, S, S);
-  for (let i = 0; i < 24; i++) {
+  for (let i = 0; i < 36; i++) {
     const x = U(r, 0, S), y = U(r, 0, S), rad = U(r, 120, 320), light = r() > 0.5;
-    wrap2(S, S, x, y, rad * 1.4, (xx, yy) => blotch(g, xx, yy, rad, 1.4, light ? "157,151,110" : "111,124,74", 0.42));
+    wrap2(S, S, x, y, rad * 1.4, (xx, yy) => blotch(g, xx, yy, rad, 1.4, light ? "157,151,110" : "111,124,74", 0.5));
   }
-  for (let i = 0; i < 6; i++) { // B3: bare-earth patches — the field is not one green (warm/cool per patch)
+  for (let i = 0; i < 10; i++) { // B3: bare-earth patches — the field is not one green (warm/cool per patch)
     const x = U(r, 0, S), y = U(r, 0, S), rad = U(r, 60, 140);
-    wrap2(S, S, x, y, rad * 1.4, (xx, yy) => blotch(g, xx, yy, rad, 1.4, pick(r, ["138,106,74", "122,98,66", "150,120,84"]), 0.28));
+    wrap2(S, S, x, y, rad * 1.4, (xx, yy) => blotch(g, xx, yy, rad, 1.4, pick(r, ["138,106,74", "122,98,66", "150,120,84"]), 0.34));
   }
   g.lineWidth = 2; g.lineCap = "round"; g.lineJoin = "round";
   for (let i = 0; i < 2600; i++) { // tufts ~90 per m2 — B3: 1400 -> 2600, stronger alpha
@@ -556,7 +635,9 @@ export const grassHD = () => ctex("grassHD", 1024, 1024, (g, r) => {
   // B4 — dark grass blades (R3 grove 2e: "bilah hijau lebih gelap ber-outline"): 500 long dark
   // blades at higher alpha + line width, interleaved with the pale tufts — dark-on-light blade
   // pairs are the hard edges the strict Sobel metric counts.
-  for (let i = 0; i < 500; i++) {
+  // R7d-paint (e): 500 -> 650 blades (the mid-field grass band in f1686/f1701 is still flat
+  // light-green at 30-50 m; more dark blades = more hard edges per m2). Same palette.
+  for (let i = 0; i < 650; i++) {
     const x = U(r, 0, S), y = U(r, 0, S), h = U(r, 9, 19), lean = U(r, -4, 4);
     wrap2(S, S, x, y, 22, (xx, yy) => {
       g.strokeStyle = pick(r, ["rgba(58,94,38,0.62)", "rgba(46,80,30,0.6)", "rgba(70,106,44,0.55)"]);
@@ -647,18 +728,22 @@ export const hillHD = () => ctex("hillHD", 1024, 1024, (g, r) => {
   for (let i = 0; i < 48; i++) { // B3: 26 -> 48 blotches, stronger (alpha to 0.55) + warm field-patch tans
     const x = U(r, 0, S), y = U(r, 0, S), rad = U(r, 90, 260);
     const col = pick(r, ["138,149,85", "111,124,74", "157,151,110", "168,176,120", "122,138,80", "90,105,55", "181,154,94", "168,136,63"]);
-    wrap2(S, S, x, y, rad * 1.4, (xx, yy) => blotch(g, xx, yy, rad, 1.4, col, U(r, 0.3, 0.55)));
+    wrap2(S, S, x, y, rad * 1.4, (xx, yy) => blotch(g, xx, yy, rad, 1.4, col, U(r, 0.35, 0.6)));
   }
-  for (let i = 0; i < 16; i++) { // faint field-stripes on the far slopes, like the photo's patchwork
+  for (let i = 0; i < 22; i++) { // faint field-stripes on the far slopes, like the photo's patchwork
     const y = U(r, 0, S), h = U(r, 18, 46);
-    g.fillStyle = pick(r, ["rgba(111,124,74,0.22)", "rgba(157,151,110,0.22)", "rgba(140,120,80,0.2)"]);
+    g.fillStyle = pick(r, ["rgba(111,124,74,0.28)", "rgba(157,151,110,0.28)", "rgba(140,120,80,0.26)"]);
     g.fillRect(0, y, S, h);
   }
   // B4 — hard-edge hill detail (R3 grove: the hill band read as one pale smooth mass in f1701/f1686).
   // The sphere UV stretches this tile over 100+ m, so marks must be BIG + high-contrast to survive:
   // dark-outlined boulders, fence lines with posts, and dark contour arcs (field boundaries).
-  for (let i = 0; i < 22; i++) { // boulders: pale stone with a dark outline + lit top (edge pops at any distance)
-    const x = U(r, 0, S), y = U(r, 0, S), rx = U(r, 14, 34), ry = rx * U(r, 0.55, 0.8);
+  // R7d-paint (e): the hill in f651/f1156/f1686 is STILL one pale olive dome — the B4 boulders are
+  // sub-pixel at 200 m + ~55% fog. Boulders ~1.6x bigger + 28 of them, stripes stronger, so the
+  // slope carries visible structure instead of a flat wash. Same palette (grove numbers must not
+  // move backwards — verify in re-stills R7).
+  for (let i = 0; i < 28; i++) { // boulders: pale stone with a dark outline + lit top (edge pops at any distance)
+    const x = U(r, 0, S), y = U(r, 0, S), rx = U(r, 22, 48), ry = rx * U(r, 0.55, 0.8);
     wrap2(S, S, x, y, rx + 6, (xx, yy) => {
       g.fillStyle = pick(r, ["#9a938a", "#8a8378", "#b0a89c", "#7d766c"]);
       g.beginPath(); g.ellipse(xx, yy, rx, ry, U(r, -0.3, 0.3), 0, TAU); g.fill();
@@ -702,15 +787,28 @@ export const facadeHD = (key: string, wm: number, hm: number, o: { wall: string;
       for (let i = 0; i < n; i++) blotch(g, U(r, 0, W), U(r, 0, H), m(U(r, 0.4, 1.4)), 1.4, "70,40,30", U(r, 0.06, 0.12)); // soot
     } else {
       g.fillStyle = o.wall; g.fillRect(0, 0, W, H);
-      const n = Math.round((wm * hm) / 3) + 6;
+      // R7d-paint (e) + R7-warna-jreng (c): the old plaster was 40+ near-invisible blotches (alpha
+      // .05-.07) on one flat cream — in f451/f815/f1361/f1391/f1471 the wall between windows is the
+      // biggest flat field in the street shots, and the shade branch turns the cream grey. Now:
+      // MORE blotches at 2x alpha, SATURATED tint blotches (ochre / terracotta / sage / dusty blue)
+      // that survive the blue-violet shade as visible colour, broad tone panels per wall section,
+      // longer + darker hairline cracks, and dirt streaks under every sill.
+      const TINTS = ["216,164,90", "198,110,60", "140,160,110", "110,140,180", "206,140,80"];
+      const n = Math.round((wm * hm) / 2) + 10;
       for (let i = 0; i < n; i++) {
-        const light = r() > 0.5;
-        blotch(g, U(r, 0, W), U(r, 0, H), m(U(r, 0.4, 1.5)), 1.5, light ? "255,255,255" : "120,90,60", light ? 0.07 : 0.05);
+        const u = r();
+        // R7d-paint v2: tint blotches 40% -> 55% of blotches, alpha 0.10-0.16 -> 0.14-0.22 —
+        // v1 left facade-cream sat unchanged (0.325 -> 0.322); the cream wall still dominates.
+        if (u < 0.55) blotch(g, U(r, 0, W), U(r, 0, H), m(U(r, 0.4, 1.5)), 1.5, pick(r, TINTS), U(r, 0.14, 0.22));
+        else { const light = r() > 0.5; blotch(g, U(r, 0, W), U(r, 0, H), m(U(r, 0.4, 1.5)), 1.5, light ? "255,255,255" : "120,90,60", light ? 0.12 : 0.09); }
       }
-      for (let i = 0; i < 4; i++) { // hairline cracks
+      for (let i = 0; i < 5; i++) { // broad tone panels — one wall section reads warmer/cooler than the next
+        blotch(g, U(r, 0, W), U(r, 0, H), m(U(r, 0.8, 1.6)), U(r, 1.8, 2.6), pick(r, TINTS), U(r, 0.07, 0.11));
+      }
+      for (let i = 0; i < 7; i++) { // hairline cracks
         let x = U(r, 0, W), y = U(r, 0, H * 0.8);
-        g.strokeStyle = "rgba(120,100,80,0.35)"; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y);
-        for (let k = 0; k < 4; k++) { x += m(U(r, -0.08, 0.08)); y += m(U(r, 0.04, 0.12)); g.lineTo(x, y); }
+        g.strokeStyle = "rgba(120,100,80,0.5)"; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, y);
+        for (let k = 0; k < 5; k++) { x += m(U(r, -0.08, 0.08)); y += m(U(r, 0.04, 0.12)); g.lineTo(x, y); }
         g.stroke();
       }
     }
@@ -754,9 +852,14 @@ export const facadeHD = (key: string, wm: number, hm: number, o: { wall: string;
         g.fillStyle = o.shutter; g.fillRect(sx, y0, sw, wh);
         const lw = Math.max(1.5, m(0.012));
         for (let ly = y0 + m(0.06); ly < y0 + wh - m(0.04); ly += m(0.06)) {
-          g.fillStyle = "rgba(0,0,0,0.22)"; g.fillRect(sx + m(0.04), ly, sw - m(0.08), lw);
-          g.fillStyle = "rgba(255,255,255,0.14)"; g.fillRect(sx + m(0.04), ly + lw, sw - m(0.08), 1);
+          g.fillStyle = "rgba(0,0,0,0.3)"; g.fillRect(sx + m(0.04), ly, sw - m(0.08), lw);
+          g.fillStyle = "rgba(255,255,255,0.2)"; g.fillRect(sx + m(0.04), ly + lw, sw - m(0.08), 1);
         }
+        // R7-warna-jreng (c): shutter volume — light top edge fading to a darker foot, so the shutter
+        // reads as a saturated coloured panel even on a shaded facade, not a flat grey board.
+        const sg = g.createLinearGradient(0, y0, 0, y0 + wh);
+        sg.addColorStop(0, "rgba(255,255,255,0.16)"); sg.addColorStop(0.5, "rgba(255,255,255,0)"); sg.addColorStop(1, "rgba(0,0,0,0.18)");
+        g.fillStyle = sg; g.fillRect(sx, y0, sw, wh);
         g.strokeStyle = "rgba(0,0,0,0.18)"; g.lineWidth = m(0.03); g.strokeRect(sx + m(0.015), y0 + m(0.015), sw - m(0.03), wh - m(0.03));
         g.strokeStyle = "rgba(40,30,40,0.55)"; g.lineWidth = 1.5; g.strokeRect(sx, y0, sw, wh);
       }
@@ -780,6 +883,10 @@ export const facadeHD = (key: string, wm: number, hm: number, o: { wall: string;
       g.strokeStyle = "rgba(60,45,40,0.45)"; g.strokeRect(x0, y0, ww, wh);
       g.fillStyle = "#ebe3d4"; g.fillRect(x0 - tr - m(0.06), by + tr, ww + 2 * tr + m(0.12), m(0.07)); // sill
       g.fillStyle = "rgba(60,45,40,0.35)"; g.fillRect(x0 - tr - m(0.06), by + tr + m(0.07), ww + 2 * tr + m(0.12), m(0.03));
+      // R7d-paint (e): dirt streak under the sill (rain grime — breaks the flat wall between windows)
+      const st = g.createLinearGradient(0, by + tr, 0, by + tr + m(0.55));
+      st.addColorStop(0, `rgba(95,75,52,${U(r, 0.08, 0.13)})`); st.addColorStop(1, "rgba(95,75,52,0)");
+      g.fillStyle = st; g.fillRect(x0 - tr, by + tr + m(0.07), ww + 2 * tr, m(0.55));
     }
   });
 };
@@ -858,6 +965,32 @@ export const cloudHD = (seed: number, pal = CLOUD_DAY) => ctex(`cloudHD_${pal.li
   layer(-0.1, -0.26, 0.72, pal.lit, 10);  // sunlit crown, offset up-left
   layer(-0.14, -0.34, 0.5, pal.lit, 4);   // B3: bright cores — crisp internal edges, cloud reads graded not flat
   layer(-0.1, -0.3, 0.68, pal.lit, 2);    // B4: crisp sunlit top rim (thin, low blur = hard upper edge)
+  // R7d-paint (c): INTERNAL VOLUME — the old sprite is 4 smooth blurred layers, so in f61/f651/f1156
+  // every cloud reads as one flat white blob with a hard bottom. Added (purely additive: all draws
+  // below run AFTER the existing layers, so the old lobes are byte-identical): (1) mini-lobe puffs
+  // in the crown — small crisp bright bumps that break the smooth outline from inside; (2) belly
+  // shadow crescents — dark blue-grey arcs along the lower third, the shaded underside modelled as
+  // separate curved shadows instead of one flat belly tone; (3) mid-tone puffs inside the body for
+  // tonal steps between lit crown and shaded belly. Palettes/seed API unchanged.
+  g.save();
+  for (let i = 0; i < 26; i++) { // mini-lobe puffs, crown + upper body
+    const x = 150 + U(r, 0.08, 0.92) * 724, y = base - U(r, 90, 260), rad = U(r, 16, 42);
+    g.fillStyle = r() < 0.7 ? pal.lit : pal.mid;
+    g.filter = "blur(2px)";
+    g.beginPath(); g.arc(x, y, rad, 0, TAU); g.fill();
+  }
+  g.filter = "blur(4px)";
+  for (let i = 0; i < 6; i++) { // mid-tone puffs inside the body
+    const x = 150 + U(r, 0.15, 0.85) * 724, y = base - U(r, 40, 170), rad = U(r, 40, 90);
+    g.fillStyle = pal.mid;
+    g.beginPath(); g.arc(x, y, rad, 0, TAU); g.fill();
+  }
+  for (let i = 0; i < 4; i++) { // belly shadow crescents — curved shade, not a flat rim
+    const cx = 200 + U(r, 0, 620), cy = base - U(r, 10, 60), rad = U(r, 70, 150);
+    g.strokeStyle = dim(pal.shade, 0.82); g.globalAlpha = 0.3; g.lineWidth = U(r, 10, 18); g.lineCap = "round";
+    g.beginPath(); g.arc(cx, cy, rad, Math.PI * U(r, 0.05, 0.25), Math.PI * U(r, 0.75, 0.95)); g.stroke();
+  }
+  g.restore(); g.filter = "none"; g.globalAlpha = 1;
   g.globalCompositeOperation = "destination-in"; // long soft bottom fade (was a flat 24 px cut)
   const m = g.createLinearGradient(0, base - 70, 0, base + 40);
   m.addColorStop(0, "rgba(0,0,0,1)"); m.addColorStop(1, "rgba(0,0,0,0)");
@@ -1024,5 +1157,233 @@ export const hotPlateTex = () => ctex("hotPlate", 256, 256, (g, r) => {
   for (const [x, y] of [[18, 18], [W - 18, 18], [18, H - 18], [W - 18, H - 18]] as const) { // rivets
     g.fillStyle = "#17120f"; g.beginPath(); g.arc(x, y, 7, 0, TAU); g.fill();
     g.fillStyle = "rgba(255,240,215,0.5)"; g.beginPath(); g.arc(x - 2, y - 2, 2, 0, TAU); g.fill();
+  }
+});
+
+/* ================= R7d-paint — NEW exports (koordinator/W1 wiring, see PROGRES-R7D.md §6) ================ */
+
+/** R7d-paint (d) — TIRE FACE, 1024x1024, for a full-face disc: CircleGeometry UV inscribes the disc
+ *  in the [0,1] square, centre (512,512) = hub, texture radius 512 px = world 0.50 m (the Dunlop
+ *  torus is R 0.34 + tube 0.16 = 0.50 m outer). Rings, in texture px (world m = px / 1024):
+ *   - tread ring r 418-505 (0.41-0.49 m): 28 radial tread blocks, alternating warm rubber, light lip
+ *     on the outer edge, dark grooves between blocks;
+ *   - bead shadow r 400-418; sidewall r 250-400: dark rubber + 72 radial ribs + 2 raised rings;
+ *   - lettering (cream #f5efe0, dark outline): "DUNLOP" on the BOTTOM arc, "1888" left, "PNEUMATIC"
+ *     right — the TOP-CENTRE wedge is left CLEAR on purpose: the existing dunlopLabel plane
+ *     (world.ts buildDunlopTire, y 0.3, z -0.175) already carries DUNLOP there; doubling the text
+ *     would read as a misprint at its edges;
+ *   - hub r 0-245 (steel + brushed streaks + 6 bolts + brass cap) — NOTE: on the CURRENT innerDisc
+ *     (CircleGeometry 0.33, z -0.05) the 3D steel hub cylinder (r 0.16) covers the texture hub, so
+ *     only the sidewall + lettering show; the texture hub appears when the face disc is larger.
+ *  WIRING (world.ts, W1 — NOT done here, paint.ts only):
+ *   (A) drop-in: `MtireInner = lam("tireInner", () => ({ map: tireFaceHD() }))` — zero geometry
+ *       change; the disc then shows sidewall ribs + rings + bottom DUNLOP + side marks instead of
+ *       flat #241c14 (the "cakram gelap datar" of f1701). The texture's outer tread ring is cropped
+ *       by the 0.33 disc — harmless.
+ *   (B) recommended for the ending (R7a ban 3/4): new `CircleGeometry(0.5, 48)` face disc at local
+ *       z -0.17, rotation.y = PI, `map: tireFaceHD()`, added to buildDunlopTire() — the full face
+ *       (tread ring + sidewall + lettering + hub) reads as one tyre face; the dunlopLabel plane
+ *       (z -0.175) stays 5 mm in front of it, no z-fight. Verify in re-stills R7 f1701: the face
+ *       must NOT hide the 3D tread blocks around the rim from the S10c angle.
+ *  Reference for the look: Timeless wheel CU (banding-karet-2-roda.jpg, right panel) — black tyre,
+ *  white ring + sidewall lettering, silver hub with GOLD nuts, saturated blue/red livery behind it.
+ *  The tyre itself cannot supply the blue/red — those come from W1/W2 props around it. */
+export const tireFaceHD = () => ctex("tireFaceHD", 1024, 1024, (g, r) => {
+  const S = 1024, C = 512;
+  g.fillStyle = "#17120d"; g.fillRect(0, 0, S, S);
+  // soft volume shading: lighter upper-right, darker lower-left (the face reads modelled, not flat)
+  let vg = g.createRadialGradient(C - 180, C - 200, 60, C - 180, C - 200, 620);
+  vg.addColorStop(0, "rgba(255,240,220,0.10)"); vg.addColorStop(1, "rgba(255,240,220,0)");
+  g.fillStyle = vg; g.fillRect(0, 0, S, S);
+  vg = g.createRadialGradient(C + 200, C + 220, 60, C + 200, C + 220, 620);
+  vg.addColorStop(0, "rgba(0,0,0,0.14)"); vg.addColorStop(1, "rgba(0,0,0,0)");
+  g.fillStyle = vg; g.fillRect(0, 0, S, S);
+  // ---- tread ring: 28 radial blocks, r 418-505
+  for (let i = 0; i < 28; i++) {
+    const a = (i / 28) * TAU;
+    g.save(); g.translate(C, C); g.rotate(a);
+    g.fillStyle = i % 2 ? "#2e241a" : "#241c14";
+    g.fillRect(-34, -505, 68, 87);
+    g.fillStyle = "rgba(255,240,215,0.20)"; g.fillRect(-34, -505, 68, 5); // light outer lip
+    g.fillStyle = "rgba(0,0,0,0.35)"; g.fillRect(-34, -424, 68, 6);       // dark inner groove
+    g.restore();
+    // dark groove between blocks
+    const ga = a + Math.PI / 28;
+    g.strokeStyle = "rgba(0,0,0,0.5)"; g.lineWidth = 5;
+    g.beginPath();
+    g.moveTo(C + Math.cos(ga) * 420, C + Math.sin(ga) * 420);
+    g.lineTo(C + Math.cos(ga) * 505, C + Math.sin(ga) * 505);
+    g.stroke();
+  }
+  // ---- bead shadow ring r 400-418
+  g.fillStyle = "#100c08"; g.beginPath(); g.arc(C, C, 418, 0, TAU); g.arc(C, C, 400, 0, TAU, true); g.fill();
+  // ---- sidewall r 250-400: base + 72 radial ribs + 2 raised rings
+  g.fillStyle = "#241d16"; g.beginPath(); g.arc(C, C, 400, 0, TAU); g.arc(C, C, 250, 0, TAU, true); g.fill();
+  for (let i = 0; i < 72; i++) {
+    const a = (i / 72) * TAU;
+    g.strokeStyle = i % 2 ? "rgba(255,240,220,0.06)" : "rgba(0,0,0,0.10)"; g.lineWidth = 3;
+    g.beginPath();
+    g.moveTo(C + Math.cos(a) * 256, C + Math.sin(a) * 256);
+    g.lineTo(C + Math.cos(a) * 394, C + Math.sin(a) * 394);
+    g.stroke();
+  }
+  for (const [rr, a] of [[392, 0.13], [262, 0.13]] as const) { // raised rings (light line + dark line below)
+    g.strokeStyle = `rgba(255,245,230,${a})`; g.lineWidth = 6;
+    g.beginPath(); g.arc(C, C, rr, 0, TAU); g.stroke();
+    g.strokeStyle = "rgba(0,0,0,0.18)"; g.lineWidth = 3;
+    g.beginPath(); g.arc(C, C, rr - 6, 0, TAU); g.stroke();
+  }
+  // ---- lettering (arc text: side marks tops point radially OUTWARD like a real sidewall;
+  // the bottom DUNLOP tops point INWARD so it reads upright in the still — outward bottom
+  // text is authentic tyre style but reads as upside-down lettering on screen).
+  const arcText = (text: string, radius: number, a0: number, a1: number, font: string, inward = false) => {
+    const n = text.length;
+    g.font = font; g.textAlign = "center"; g.textBaseline = "middle";
+    for (let i = 0; i < n; i++) {
+      const a = a0 + ((a1 - a0) * (n === 1 ? 0.5 : i / (n - 1)));
+      const x = C + Math.cos(a) * radius, y = C + Math.sin(a) * radius;
+      g.save(); g.translate(x, y); g.rotate(inward ? a - Math.PI / 2 : a + Math.PI / 2);
+      g.lineWidth = 6; g.strokeStyle = "rgba(20,16,12,0.9)"; g.strokeText(text[i], 0, 0);
+      g.fillStyle = "#f5efe0"; g.fillText(text[i], 0, 0);
+      g.restore();
+    }
+  };
+  // canvas angles: 0 = right, PI/2 = bottom. Bottom arc runs 135deg -> 45deg (left to right along the bottom).
+  arcText("DUNLOP", 330, (135 * Math.PI) / 180, (45 * Math.PI) / 180, "bold 64px sans-serif", true);
+  // 1888: sweep 210deg -> 150deg so "1" lands upper-left and it reads top-to-bottom like PNEUMATIC.
+  arcText("1888", 330, (210 * Math.PI) / 180, (150 * Math.PI) / 180, "bold 44px sans-serif");
+  arcText("PNEUMATIC", 330, (-30 * Math.PI) / 180, (30 * Math.PI) / 180, "bold 30px sans-serif");
+  for (const a of [Math.PI * 0.25, Math.PI * 0.75] as const) { // small cream dots flanking the top wedge
+    g.fillStyle = "#f5efe0"; g.beginPath();
+    g.arc(C + Math.cos(a) * 330, C + Math.sin(a) * 330, 7, 0, TAU); g.fill();
+  }
+  // ---- scuffs on the sidewall
+  for (let i = 0; i < 8; i++) {
+    const a = U(r, 0, TAU), rad = U(r, 280, 380);
+    g.strokeStyle = "rgba(235,220,195,0.07)"; g.lineWidth = U(r, 4, 9); g.lineCap = "round";
+    g.beginPath(); g.arc(C, C, rad, a, a + U(r, 0.2, 0.5)); g.stroke();
+  }
+  // ---- hub r 0-245 (visible only on a face disc larger than the 3D hub, see header)
+  g.fillStyle = "#7d838c"; g.beginPath(); g.arc(C, C, 245, 0, TAU); g.fill();
+  for (let i = 0; i < 60; i++) { // brushed-steel streaks
+    const a = U(r, 0, TAU);
+    g.strokeStyle = i % 2 ? "rgba(255,255,255,0.08)" : "rgba(20,24,30,0.08)"; g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(C + Math.cos(a) * 78, C + Math.sin(a) * 78);
+    g.lineTo(C + Math.cos(a) * 240, C + Math.sin(a) * 240);
+    g.stroke();
+  }
+  g.strokeStyle = "#3a3d42"; g.lineWidth = 10; g.beginPath(); g.arc(C, C, 238, 0, TAU); g.stroke();
+  for (let i = 0; i < 6; i++) { // 6 bolts
+    const a = (i / 6) * TAU, bx = C + Math.cos(a) * 150, by = C + Math.sin(a) * 150;
+    g.fillStyle = "#2e3136"; g.beginPath(); g.arc(bx, by, 16, 0, TAU); g.fill();
+    g.fillStyle = "rgba(255,245,230,0.5)"; g.beginPath(); g.arc(bx - 5, by - 5, 4, 0, TAU); g.fill();
+  }
+  g.fillStyle = "#c9a227"; g.beginPath(); g.arc(C, C, 70, 0, TAU); g.fill(); // brass cap
+  g.fillStyle = "rgba(255,240,200,0.5)"; g.beginPath(); g.arc(C - 18, C - 18, 16, 0, TAU); g.fill();
+  g.fillStyle = "#8a6d1a"; g.beginPath(); g.arc(C, C, 12, 0, TAU); g.fill();
+  g.strokeStyle = "rgba(0,0,0,0.35)"; g.lineWidth = 4; g.beginPath(); g.arc(C, C, 250, 0, TAU); g.stroke();
+});
+
+/** R7d-paint (e) — FIELD PATCH, 512x512, for the flat-colour field patches (world.ts B5/R5:
+ *  CircleGeometry discs, `lam("fieldPatch...", () => ({ color }))`). CircleGeometry UV inscribes the
+ *  disc in the square, so draw across the whole canvas; corners are never sampled. Variants match
+ *  the world.ts colour lists: 0 dark chocolate soil #4a3220 (the ~25% flat brown trapezoid at the
+ *  bottom-right of f1701), 1 pale lime grass #a8b878, 2 ochre #c9a45a, 3 mid green #6b7a3e.
+ *  WIRING (world.ts, W1 — NOT done here): replace `lam("fieldPatchR5_" + ci + "_" + px,
+ *  () => ({ color: nearPatchCols[ci % 4] }))` with `lam(..., () => ({ map: fieldPatchHD(ci) }))`,
+ *  and the B5 `lam("fieldPatch" + i, () => ({ color: patchCols[i % 8] }))` with
+ *  `fieldPatchHD(i % 4)`. Same geometry, same positions — only the flat colour becomes texture. */
+export const fieldPatchHD = (v: number) => {
+  const P = [
+    { base: "#4a3220", clods: ["#3a2c1e", "#5a4028", "#6b4a2f", "#2e241a", "#8a6a44", "#241a10"], stone: "#bb935f", kind: "soil" },
+    { base: "#a8b878", clods: ["#8a9455", "#6f7c4a", "#9d976e"], stone: "#f7f3e8", kind: "grass" },
+    { base: "#c9a45a", clods: ["#a87b4e", "#8a5f3c", "#d9b45e"], stone: "#f2d95a", kind: "dry" },
+    // R7d-paint v2: v3 clods widened (#3d4c22 dark + #93a45e pale) — the old clods sat within
+    // ~5% luminance of the #6b7a3e base, so the grass patch measured edge 0.48% (near-flat).
+    { base: "#6b7a3e", clods: ["#4a5c28", "#556b32", "#7d8a4a", "#3d4c22", "#93a45e"], stone: "#d9c9a0", kind: "grass" },
+  ][((v % 4) + 4) % 4];
+  return ctex("fieldPatchHD" + v, 512, 512, (g, r) => {
+    const S = 512;
+    g.fillStyle = P.base; g.fillRect(0, 0, S, S);
+    for (let i = 0; i < 8; i++) { // broad tone drift so the disc is never one flat tint
+      const x = U(r, 0, S), y = U(r, 0, S), rad = U(r, 70, 170), light = r() > 0.5;
+      wrap2(S, S, x, y, rad * 1.4, (xx, yy) => blotch(g, xx, yy, rad, 1.4, light ? "255,240,200" : "40,28,16", light ? 0.12 : 0.16));
+    }
+    if (P.kind === "soil" || P.kind === "dry") {
+      for (let i = 0; i < 130; i++) { // soil clods, ~40% with a hard dark outline (the furrowHD recipe)
+        const x = U(r, 0, S), y = U(r, 0, S), rx = U(r, 5, 16), ry = rx * U(r, 0.5, 0.8);
+        wrap2(S, S, x, y, rx + 4, (xx, yy) => {
+          g.fillStyle = pick(r, P.clods); g.beginPath(); g.ellipse(xx, yy, rx, ry, U(r, -0.4, 0.4), 0, TAU); g.fill();
+          // R7d-paint v2: outline rate 0.40 -> 0.55, top highlight 0.15 -> 0.28 — v0 soil clods
+          // were too close in luminance to the #4a3220 base (edge 1.92%).
+          if (r() < 0.55) { g.strokeStyle = "rgba(38,26,16,0.55)"; g.lineWidth = 2; g.stroke(); }
+          g.fillStyle = "rgba(235,205,160,0.28)"; g.beginPath(); g.ellipse(xx - rx * 0.25, yy - ry * 0.35, rx * 0.45, ry * 0.4, 0, 0, TAU); g.fill();
+        });
+      }
+      for (let i = 0; i < 36; i++) { // pale stones
+        g.fillStyle = pick(r, ["rgba(210,195,170,0.75)", "rgba(230,215,190,0.7)"]);
+        g.beginPath(); g.arc(U(r, 0, S), U(r, 0, S), U(r, 1.5, 3.5), 0, TAU); g.fill();
+      }
+      for (let i = 0; i < 20; i++) { // straw flecks
+        const x = U(r, 0, S), y = U(r, 0, S), a = U(r, 0, Math.PI);
+        g.strokeStyle = "rgba(201,176,120,0.7)"; g.lineWidth = 1.6;
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * U(r, 6, 14), y + Math.sin(a) * U(r, 6, 14)); g.stroke();
+      }
+    } else { // grass variants: tufts + flowers + a few clods
+      g.lineWidth = 2; g.lineCap = "round";
+      for (let i = 0; i < 420; i++) {
+        const x = U(r, 0, S), y = U(r, 0, S), h = U(r, 7, 16), lean = U(r, -3, 3), light = r() < 0.4;
+        wrap2(S, S, x, y, 20, (xx, yy) => {
+          // R7d-paint v2: tuft contrast up (light alpha 0.45 -> 0.60, dark 0.55 -> 0.65,
+          // dark tuft (90,105,55) -> (58,72,30)) — v3 grass tufts were near-invisible on base.
+          g.strokeStyle = light ? "rgba(190,196,130,0.60)" : "rgba(58,72,30,0.65)";
+          g.beginPath(); g.moveTo(xx - 3 + lean, yy - h); g.lineTo(xx, yy); g.lineTo(xx + 3 + lean, yy - h * 0.8); g.stroke();
+        });
+      }
+      for (let i = 0; i < 5; i++) {
+        const x = U(r, 0, S), y = U(r, 0, S);
+        g.fillStyle = pick(r, ["#f7f3e8", "#f4d24a", "#f3a9bb"]);
+        g.beginPath(); g.arc(x, y, 3.5, 0, TAU); g.fill();
+      }
+      // R7d-paint v2: grass clods 40 -> 70, 30% with dark outline (v3 was the flattest patch).
+      for (let i = 0; i < 70; i++) {
+        const x = U(r, 0, S), y = U(r, 0, S), rx = U(r, 4, 10);
+        g.fillStyle = pick(r, P.clods); g.beginPath(); g.ellipse(x, y, rx, rx * 0.6, 0, 0, TAU); g.fill();
+        if (r() < 0.3) { g.strokeStyle = "rgba(46,56,22,0.5)"; g.lineWidth = 1.6; g.stroke(); }
+      }
+    }
+    for (let i = 0; i < 200; i++) { // fine grit
+      g.fillStyle = pick(r, ["rgba(59,45,39,0.35)", "rgba(220,190,150,0.32)"]);
+      g.beginPath(); g.arc(U(r, 0, S), U(r, 0, S), U(r, 0.8, 2.2), 0, TAU); g.fill();
+    }
+  });
+};
+
+/** R7d-paint (e) — SULFUR LUMPS, 256x256, for the flat-colour sulfur lumps (world.ts Msulfur
+ *  `lam("sulfur", () => ({ color: "#e8c832" }))` — the smooth yellow blobs in f1361/f1471/f815).
+ *  Lumpy yellow: darker ochre lumps with outline + pale top, flecks. Sphere UV wraps in u, so lumps
+ *  near the left/right edge are drawn twice via wrapX (no seam line on the lump spheres).
+ *  WIRING (world.ts, W1 — NOT done here): `lam("sulfur", () => ({ map: sulfurHD() }))`. */
+export const sulfurHD = () => ctex("sulfurHD", 256, 256, (g, r) => {
+  const S = 256;
+  g.fillStyle = "#e8c832"; g.fillRect(0, 0, S, S);
+  for (let i = 0; i < 26; i++) {
+    const x = U(r, 0, S), y = U(r, 0, S), rx = U(r, 14, 34), ry = rx * U(r, 0.55, 0.8);
+    const col = pick(r, ["#d9b41e", "#f2d95a", "#c9a41c", "#e8c832"]);
+    wrapX(S, x, rx + 4, (xx) => {
+      g.fillStyle = col; g.beginPath(); g.ellipse(xx, y, rx, ry, U(r, -0.3, 0.3), 0, TAU); g.fill();
+      g.strokeStyle = "rgba(120,90,10,0.35)"; g.lineWidth = 2; g.stroke();
+      g.fillStyle = "rgba(255,246,180,0.35)";
+      g.beginPath(); g.ellipse(xx - rx * 0.25, y - ry * 0.35, rx * 0.45, ry * 0.4, 0, 0, TAU); g.fill();
+    });
+  }
+  for (let i = 0; i < 12; i++) { // dark flecks / shadowed crumbs
+    g.fillStyle = "rgba(120,90,10,0.3)";
+    g.beginPath(); g.ellipse(U(r, 0, S), U(r, 0, S), 2 + r() * 4, 1.5 + r() * 3, r() * 3, 0, TAU); g.fill();
+  }
+  for (let i = 0; i < 8; i++) { // pale crystalline highlights
+    g.fillStyle = "rgba(255,250,200,0.5)";
+    g.beginPath(); g.arc(U(r, 0, S), U(r, 0, S), U(r, 2, 4), 0, TAU); g.fill();
   }
 });
