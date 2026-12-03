@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { staticFile } from "remotion";
 import { Batch, Strand, boxGeo, V, lam, buildTown, house, flagTex, Kit, Ray, kitClone } from "./build";
-import { beam, bed, rep, ctex, planksHD, beamHD, benchHD, stoneHD, cobbleHD, grassHD, furrowHD, chainHD, waterNear, waterFar, cloudHD, brick, leafVarHD, strawHD } from "./paint";
+import { beam, bed, rep, ctex, planksHD, beamHD, benchHD, stoneHD, cobbleHD, grassHD, furrowHD, chainHD, waterNear, waterFar, cloudHD, brick, leafVarHD, strawHD, chimneyBrick, hotPlateTex } from "./paint";
 import { Pen, fxSign, fxApothecary } from "./toon";
 import { LIGHTS, LOOK, LightPreset } from "./lights";
 import { TONE, CHAR, LFB, twoTone, untone } from "./shade";
@@ -125,6 +125,35 @@ export class World {
 
   constructor(kit: Kit) {
     const R = this.root, M: Mats = {};
+    // ---- B4 (R3 grove) helpers — defined up here because the tree loops they dress live in the
+    // field-dressing section below (before the B3 helpers). leafVarMat is RELOCATED from its B3
+    // definition (was line ~813, used only by variedTree) so both sites share one definition.
+    const leafVarMat = (v: number) => lam("leafVar" + v, () => ({ map: leafVarHD(v) }));
+    const leafRimMat = lam("leafRimB4", () => ({ color: "#2e4423" })); // near-black olive: hard canopy rim
+    const unitLobe = new THREE.SphereGeometry(1, 14, 10);
+    const hh2 = (n: number) => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); };
+    /** B4: break the identical-lollipop silhouette of a kitClone VEG tree — 2 asymmetric extra lobes
+     *  (leafVarHD hue by seed) + a dark rim backing behind the bigger one (offset SW-down, the side
+     *  the S1/S10 cameras see, so each dressed tree gets a hard dark edge + a silhouette that is not
+     *  the same sphere ring as its neighbour). Local frame = tree base at y 0, height h baked in. */
+    const dressTree = (o: THREE.Object3D, h: number, seed: number, cone = false) => {
+      const v = Math.floor(seed) % 3;
+      const spots: [number, number, number, number][] = cone
+        ? [[0.13, 0.56, 0.05, 0.1]]
+        : [[0.2, 0.72, 0.06, 0.16], [-0.19, 0.6, -0.08, 0.13]];
+      for (let i = 0; i < spots.length; i++) {
+        const [dx, dy, dz, rr] = spots[i];
+        const jx = (hh2(seed + i * 3) - 0.5) * 0.08, jz = (hh2(seed + i * 7) - 0.5) * 0.08;
+        const back = new THREE.Mesh(unitLobe, leafRimMat); // dark crescent on the SW (camera) side
+        back.position.set((dx - 0.03) * h + jx * h, (dy - 0.015) * h, (dz - 0.03) * h + jz * h);
+        back.scale.set(rr * h * 1.08, rr * h * 0.95, rr * h * 1.02);
+        back.castShadow = true; o.add(back);
+        const lobe = new THREE.Mesh(unitLobe, leafVarMat(v));
+        lobe.position.set(dx * h + jx * h, dy * h, dz * h + jz * h);
+        lobe.scale.set(rr * h, rr * h * 0.88, rr * h * 0.95);
+        lobe.castShadow = true; lobe.receiveShadow = true; o.add(lobe);
+      }
+    };
     // ---- sky + light ----
     // sky: 5 colour stops by elevation (textures.md 5.2 #5 + depth.md 2/6.5), written as tone-map-inverted linear values
     this.skyMat = new THREE.ShaderMaterial({
@@ -295,6 +324,7 @@ export class World {
       if (!o) continue;
       o.position.set(x as number, D0, z as number); o.rotation.y = dj(x as number) * 6;
       o.scale.set(wide as number, 1, (wide as number) * 0.95); R.add(o);
+      dressTree(o, h as number, (x as number) + (z as number)); // B4: asymmetric lobes + dark rim (no more clones)
     }
     // dense dark treeline closing the east + north horizons (Aisne photo: a solid dark tree wall at the horizon,
     // not empty pale hills) — cypress + oak alternating, tall — B3: heights 8/9+dj*3 -> 7.3/9.2+dj*4
@@ -304,6 +334,7 @@ export class World {
       if (!o) continue;
       o.position.set(250 + dj(k + 100) * 8, D0, 58 + k * 7); o.rotation.y = dj(k + 55) * 6;
       const w = 0.85 + dj(k + 7) * 0.4; o.scale.set(w, 1, w); R.add(o);
+      dressTree(o, (k % 2 ? 7.3 : 9.2) + dj(k + 100) * 4, k + 100, k % 2 === 0); // B4: ragged wall, not a picket fence
     }
     for (let k = 0; k < 5; k++) {
       const o = kitClone(kit, "tree_cone", 8 + dj(k + 200) * 2);
@@ -400,8 +431,14 @@ export class World {
     const Msulfur = lam("sulfur", () => ({ color: "#e8c832" }));
     const Mrubber = lam("rubber", () => ({ color: "#41301e" })); // B3: was #372a1e (B2, ex #2e2620) — warmed
     // again so grove lumps read as brown rubber, not black holes, from the high S10 angles.
-    const Mfire = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.1, 0.25) });
+    // B4 §8 R3 #7: the old Mfire slab (flat colour 2.2,1.1,0.25) rendered as a PALE-YELLOW BOARD
+    // on the stove top (f751/f781/f1471) — now a dark hot-iron plate: glowing orange cracks + embers
+    // on near-black iron (hotPlateTex), colour multiplier kept >1 so the cracks still bloom.
+    const Mfire = new THREE.MeshBasicMaterial({ map: hotPlateTex(), color: new THREE.Color(1.6, 1.05, 0.6) });
     const MstoveBrick = lam("stoveBrick", () => ({ map: brick() }));
+    // B4 §8 R3 #8: the chimney was a flat dark-grey MdoorIron box — a black monolith in f751/f781/f1471.
+    // Now real brick courses at pipe scale (chimneyBrick: 6 courses, 2 bricks/course) + iron bands.
+    const Mchimney = lam("chimneyBrick", () => ({ map: chimneyBrick() }));
     const MdoorIron = lam("doorIron", () => ({ color: "#4a4038" }));
     const Mbrass = lam("brass", () => ({ color: "#c9a227" }));
     const Msack = lam("sack", () => ({ color: "#c9b18a" }));
@@ -410,12 +447,18 @@ export class World {
     const stoveBody = new THREE.Mesh(boxGeo(V(2.75, D0 + 0.12, 52.05), V(3.65, D0 + 0.95, 52.95), 1), MstoveBrick);
     const stoveRim = new THREE.Mesh(boxGeo(V(2.72, D0 + 0.95, 52.02), V(3.68, D0 + 1.0, 52.98), 0), MdoorIron);
     const stoveTop = new THREE.Mesh(boxGeo(V(2.82, D0 + 1.0, 52.12), V(3.42, D0 + 1.05, 52.52), 0), Mfire);
-    const stovePipe = new THREE.Mesh(boxGeo(V(3.12, D0 + 0.95, 52.55), V(3.28, D0 + 2.45, 52.71), 0), MdoorIron);
+    const stovePipe = new THREE.Mesh(boxGeo(V(3.12, D0 + 0.95, 52.55), V(3.28, D0 + 2.45, 52.71), 0), Mchimney);
     const stoveCap = new THREE.Mesh(boxGeo(V(3.08, D0 + 2.45, 52.51), V(3.32, D0 + 2.52, 52.75), 0), M.steel);
     // warm iron door on the street (-z) face, proud of the brickwork, with hinges + brass knob + vent slit
     const stoveDoor = new THREE.Mesh(boxGeo(V(3.0, D0 + 0.28, 51.99), V(3.4, D0 + 0.72, 52.06), 0), MdoorIron);
     const stoveVent = new THREE.Mesh(boxGeo(V(3.08, D0 + 0.62, 51.97), V(3.32, D0 + 0.66, 52.0), 0), M.iron);
     for (const m of [stoveSlab, stoveBody, stoveRim, stoveTop, stovePipe, stoveCap, stoveDoor, stoveVent]) { m.castShadow = true; m.receiveShadow = true; R.add(m); }
+    // B4 §8 R3 #8: 3 iron bands around the chimney (0.22 m square, proud of the 0.16 m pipe) —
+    // the rings break the pipe into readable segments + sell "chimney", not "dark slab".
+    for (const by of [D0 + 1.34, D0 + 1.74, D0 + 2.14]) {
+      const band = new THREE.Mesh(boxGeo(V(3.09, by - 0.02, 52.52), V(3.31, by + 0.02, 52.74), 0), M.iron);
+      band.castShadow = true; R.add(band);
+    }
     for (const y0 of [0.32, 0.58]) {
       const hinge = new THREE.Mesh(boxGeo(V(2.98, D0 + y0, 51.97), V(3.04, D0 + y0 + 0.1, 52.02), 0), M.steel);
       hinge.castShadow = true; R.add(hinge);
@@ -495,8 +538,9 @@ export class World {
     // and drop out of S1b — small enough (r 0.2-0.3, ~13% of S1b width max) to never dominate.
     puddle(182.2, 69.6, 0.3, 3); puddle(180.6, 71.0, 0.24, 11); puddle(183, 70.8, 0.2, 23);
     // workbench (market stall bench reads as a mixing bench) + cart (its wheel stands in for the tire, shot 9)
-    const bench = kitClone(kit, "stall-bench", 1.0);
-    if (bench) { bench.position.set(-3.5, D0, 51.5); bench.rotation.y = Math.PI; R.add(bench); }
+    // B4 §8 R3 #1: the stall-bench clone at (-3.5, 51.5) is DELETED here — the Kenney GLB is one mesh /
+    // one material with degenerate UVs (u constant 0.59375) = one flat mauve texel forever. Its replacement
+    // is buildBench() below (after the Mbench materials): same footprint 1.15 x 4.17 m, top D0+0.98.
     const cart = kitClone(kit, "cart", 1.6);
     if (cart) { cart.position.set(6.5, D0, 47.5); R.add(cart); }
 
@@ -519,6 +563,45 @@ export class World {
     const MbenchA = lam("benchA", () => ({ map: benchHD() }));
     const MbenchB = lam("benchB", () => ({ map: benchTexB, color: "#ecd8b0" }));
     const MbenchC = lam("benchC", () => ({ map: benchTexC, color: "#f7e8c8" }));
+    // B4 §8 R3 #1: bench planks run along Z (the bench is 4.17 m long in z) — benchHD grain runs
+    // along canvas-x, so the top planks need the texture ROTATED 90° or the grain would run across
+    // the plank. Aprons/legs keep the unrotated materials (their long faces already run along the grain).
+    const benchTexZA = rep(benchHD(), 1, 1); benchTexZA.rotation = Math.PI / 2; benchTexZA.center.set(0.5, 0.5);
+    const benchTexZB = rep(benchHD(), 1, 1); benchTexZB.offset.set(0, 0.33); benchTexZB.rotation = Math.PI / 2; benchTexZB.center.set(0.5, 0.5);
+    const benchTexZC = rep(benchHD(), 1, 1); benchTexZC.offset.set(0, 0.66); benchTexZC.rotation = Math.PI / 2; benchTexZC.center.set(0.5, 0.5);
+    const MbenchZA = lam("benchZA", () => ({ map: benchTexZA }));
+    const MbenchZB = lam("benchZB", () => ({ map: benchTexZB, color: "#ecd8b0" }));
+    const MbenchZC = lam("benchZC", () => ({ map: benchTexZC, color: "#f7e8c8" }));
+    /** B4: BUILT long bench replacing the Kenney stall-bench GLB (see note at the deleted clone).
+     *  Footprint 1.15 (x) x 4.17 (z) m, top D0+0.98 (GLB top was D0+1.00 — characters standing
+     *  behind it stay occluded to the waist exactly as staged; fx on top (rubber-bench D0+1.05,
+     *  sulfur-bench D0+1.0, coin-count D0+1.1) still sit just above the top). Top = 6 real planks
+     *  along z (rotated benchHD, 3 tint/v-band variants, 8 mm gaps, ±3 mm jitter) over a dark
+     *  under-board; long + end aprons; 6 legs; lower shelf. Same helper for the field bench. */
+    const buildBench = (cx: number, cz: number) => {
+      const topMats = [MbenchZA, MbenchZB, MbenchZC, MbenchZB, MbenchZA, MbenchZC];
+      const under = new THREE.Mesh(boxGeo(V(cx - 0.56, D0 + 0.9, cz - 2.06), V(cx + 0.56, D0 + 0.92, cz + 2.06), 0), MdoorIron);
+      under.castShadow = true; under.receiveShadow = true; R.add(under);
+      for (let i = 0; i < 6; i++) {
+        const x0 = cx - 0.56 + i * 0.188, y1 = D0 + 0.98 + (i % 2 ? 0.003 : -0.002);
+        const plank = new THREE.Mesh(boxGeo(V(x0, D0 + 0.92, cz - 2.08), V(x0 + 0.18, y1, cz + 2.08), 1), topMats[i]);
+        plank.castShadow = true; plank.receiveShadow = true; R.add(plank);
+      }
+      const apW = new THREE.Mesh(boxGeo(V(cx - 0.56, D0 + 0.55, cz - 2.0), V(cx - 0.5, D0 + 0.92, cz + 2.0), 1), MbenchB);
+      const apE = new THREE.Mesh(boxGeo(V(cx + 0.5, D0 + 0.55, cz - 2.0), V(cx + 0.56, D0 + 0.92, cz + 2.0), 1), MbenchA);
+      for (const ap of [apW, apE]) { ap.castShadow = true; R.add(ap); }
+      for (const sz of [-1, 1]) {
+        const ap = new THREE.Mesh(boxGeo(V(cx - 0.5, D0 + 0.55, cz + sz * 2.05 - 0.03), V(cx + 0.5, D0 + 0.92, cz + sz * 2.05 + 0.03), 1), MbenchC);
+        ap.castShadow = true; R.add(ap);
+      }
+      for (const [lx, lz] of [[-0.48, -1.85], [0.48, -1.85], [-0.48, 0], [0.48, 0], [-0.48, 1.85], [0.48, 1.85]] as const) {
+        const leg = new THREE.Mesh(boxGeo(V(cx + lx - 0.045, D0, cz + lz - 0.045), V(cx + lx + 0.045, D0 + 0.92, cz + lz + 0.045), 0), M.wood);
+        leg.castShadow = true; R.add(leg);
+      }
+      const shelf = new THREE.Mesh(boxGeo(V(cx - 0.48, D0 + 0.25, cz - 1.85), V(cx + 0.48, D0 + 0.29, cz + 1.85), 1), M.wood);
+      shelf.castShadow = true; R.add(shelf);
+    };
+    buildBench(-3.5, 51.5); // street bench (was the stall-bench GLB) — same position/footprint
     const crate = (x: number, z: number, s = 0.7) => {
       const c = new THREE.Mesh(boxGeo(V(x - s / 2, D0, z - s / 2), V(x + s / 2, D0 + s, z + s / 2), 2), Mcrate);
       c.castShadow = true; c.receiveShadow = true; R.add(c);
@@ -757,8 +840,7 @@ export class World {
     {
       const flan = kitClone(kit, "lantern", 1.8);
       if (flan) { flan.position.set(150.8, D0, 49.6); detailLantern(flan); R.add(flan); } // B2 §8: bands + finial
-      const fbench = kitClone(kit, "stall-bench", 1.0);
-      if (fbench) { fbench.position.set(154.5, D0, 50.5); fbench.rotation.y = Math.PI; R.add(fbench); }
+      buildBench(154.5, 50.5); // B4: field bench — same built bench as the street one (was stall-bench GLB)
     }
     // ---- grove density (B2 §8 #8): hook60/s1-240/ending1700 edge 3.5-5.2% (below the H1 6% bar) and the
     // hill + sky read as a flat ~35% field in S10. Low tufts/flowers/bushes NEAR the S1/S10 group (never
@@ -808,22 +890,37 @@ export class World {
     // wider (17 m) but still NE-bound; hill trees at x 150-220 are INVISIBLE from every grove camera
     // (B2's slope trees only show at x >= ~240) — the visible hill is its SE foot/flank (x 235-290).
     // Helpers: haystack (strawHD cone + rope bands), woodpile (3-2-1 log pyramid, cut ends face SW =
-    // all grove cameras), basket (wicker + amber rubber lumps), variedTree (trunk + 4-5 lobes in ONE
-    // leafVarHD hue per tree — deep olive / yellow-green / warm gold-olive).
-    const leafVarMat = (v: number) => lam("leafVar" + v, () => ({ map: leafVarHD(v) }));
+    // all grove cameras), basket (wicker + amber rubber lumps), variedTree (trunk + 4-6 lobes in ONE
+    // leafVarHD hue per tree — deep olive / yellow-green / warm gold-olive). NOTE: leafVarMat now
+    // lives at the top of the constructor (B4 relocation — the B3 definition here is removed).
     const barkMatB3 = lam("barkB3", () => ({ color: "#8f5d3b" }));
     const variedTree = (x: number, z: number, h: number, v: number, wide: number, seed: number) => {
       const g = new THREE.Group();
       const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.02 * h, 0.035 * h, 0.4 * h, 8), barkMatB3);
       trunk.position.y = 0.2 * h; trunk.castShadow = true; g.add(trunk);
-      const lobes: [number, number, number, number][] = [
-        [0, 0.62, 0, 0.3], [0.2 * wide, 0.52, 0.08, 0.21], [-0.18 * wide, 0.56, -0.07, 0.23],
-        [0.04, 0.74, -0.04, 0.19], [-0.06, 0.48, 0.14, 0.17],
+      // B4 §8 R3 #2a: THREE different lobe LAYOUTS (seed % 3) — the B3 hero trees shared ONE fixed
+      // 5-lobe layout (only ±0.03h jitter + hue differed), so all three read as the same lollipop in
+      // a different colour. Now: wide-flat / tall-narrow / lean-east, 4-6 lobes each, jitter ±0.05h,
+      // and the 2 largest lobes get a DARK RIM BACKING (offset SW-down) so each canopy has a hard
+      // dark edge on its shaded side instead of a smooth ball silhouette. Seeds 501/502/503 give
+      // layouts 0/1/2 — the three heroes are now three different trees.
+      const LAYOUTS: [number, number, number, number][][] = [
+        [[0, 0.58, 0, 0.32], [0.26, 0.52, 0.1, 0.22], [-0.24, 0.55, -0.08, 0.24], [0.08, 0.68, -0.06, 0.18], [-0.1, 0.5, 0.16, 0.16], [0.3, 0.6, -0.12, 0.14]],
+        [[0, 0.56, 0, 0.28], [0.1, 0.68, 0.05, 0.22], [-0.08, 0.78, -0.04, 0.19], [0.04, 0.86, 0.03, 0.14], [-0.05, 0.48, 0.1, 0.17]],
+        [[0.1, 0.6, 0, 0.34], [0.3, 0.52, 0.08, 0.2], [0.26, 0.7, -0.06, 0.17], [-0.14, 0.58, -0.1, 0.19], [0.16, 0.78, 0.04, 0.14]],
       ];
+      const lobes = LAYOUTS[seed % 3];
       for (let i = 0; i < lobes.length; i++) {
         const [dx, dy, dz, rr] = lobes[i];
+        const lx = dx * h + (dj(seed + i * 3) - 0.5) * 0.1 * h, ly = dy * h, lz = dz * h + (dj(seed + i * 7) - 0.5) * 0.1 * h;
+        if (i < 2) { // dark rim backing on the 2 largest lobes (SW-down crescent)
+          const back = new THREE.Mesh(new THREE.SphereGeometry(rr * h * 1.07, 14, 10), leafRimMat);
+          back.position.set(lx - 0.09 * rr * h, ly - 0.03 * rr * h, lz - 0.09 * rr * h);
+          back.scale.set(wide, 0.88, wide * 0.95);
+          back.castShadow = true; g.add(back);
+        }
         const lobe = new THREE.Mesh(new THREE.SphereGeometry(rr * h, 14, 10), leafVarMat(v));
-        lobe.position.set(dx * h + (dj(seed + i * 3) - 0.5) * 0.06 * h, dy * h, dz * h + (dj(seed + i * 7) - 0.5) * 0.06 * h);
+        lobe.position.set(lx, ly, lz);
         lobe.scale.set(wide, 0.88, wide * 0.95);
         lobe.castShadow = true; lobe.receiveShadow = true; g.add(lobe);
       }
@@ -899,6 +996,7 @@ export class World {
       if (!o) continue;
       o.position.set(x as number, D0, z as number); o.rotation.y = dj(x as number + z as number) * 6;
       o.scale.set(wide as number, 1, (wide as number) * 0.95); R.add(o);
+      dressTree(o, h as number, (x as number) + (z as number), nm === "tree_cone"); // B4: asymmetric lobes + rim
     }
     // hero trees (leafVarHD canopies, 3 hues) interleaved with the v2 oak cluster (z 102-108):
     // (200,103) deep olive, (214,109) yellow-green, (232,100) warm gold-olive — all in S1/S10 frames.
@@ -911,17 +1009,47 @@ export class World {
     const hillOrGround = (x: number, z: number) => { const y = hillY(x, z); return y < D0 ? D0 : y; };
     for (const [nm, x, z, h] of [["tree_oak", 240, 262, 10.2], ["tree_detailed", 235, 260, 11.4]] as const) {
       const tr = kitClone(kit, nm as string, h as number);
-      if (tr) { tr.position.set(x as number, hillOrGround(x as number, z as number), z as number); tr.rotation.y = dj(x as number) * 6; R.add(tr); }
+      if (tr) { tr.position.set(x as number, hillOrGround(x as number, z as number), z as number); tr.rotation.y = dj(x as number) * 6; R.add(tr); dressTree(tr, h as number, (x as number) + (z as number)); } // B4
     }
     for (const [nm, x, z, h] of [["tree_oak", 250, 248, 9.3], ["tree_detailed", 270, 262, 11.2],
       ["tree_oak", 285, 255, 10.1], ["tree_cone", 260, 250, 8.6]] as const) {
       const tr = kitClone(kit, nm as string, h as number);
-      if (tr) { tr.position.set(x as number, hillOrGround(x as number, z as number), z as number); tr.rotation.y = dj(x as number + z as number) * 6; R.add(tr); }
+      if (tr) { tr.position.set(x as number, hillOrGround(x as number, z as number), z as number); tr.rotation.y = dj(x as number + z as number) * 6; R.add(tr); dressTree(tr, h as number, (x as number) + (z as number), nm === "tree_cone"); } // B4
     }
     for (const [nm, x, z, h] of [["plant_bushDetailed", 245, 262, 1.5], ["plant_bushLarge", 265, 252, 1.4],
       ["plant_bush", 275, 258, 1.6]] as const) {
       const hb = kitClone(kit, nm as string, h as number);
       if (hb) { hb.position.set(x as number, hillOrGround(x as number, z as number), z as number); hb.rotation.y = dj(x as number) * 6; R.add(hb); }
+    }
+    // B4 §8 R3 #2c — HILL FLANK hard edges: rimmed boulders (dark backing crescent SW-down + pale
+    // main rock, squashed) on the SE flank the grove cameras see, and a fence run up the flank
+    // (posts at hillOrGround, 2 rails between consecutive posts via beamBetween). These sit ON the
+    // hill band (x 242-282, z 252-258) — the only hill strip visible from S1/S10.
+    {
+      const rimRock = (x: number, z: number, r: number) => {
+        const gy = hillOrGround(x, z) + 0.6 * r;
+        const back = new THREE.Mesh(new THREE.SphereGeometry(r * 1.14, 12, 8), lam("rimRockDark", () => ({ color: "#3a332a" })));
+        back.position.set(x - 0.08 * r, gy - 0.03 * r, z - 0.08 * r); back.scale.y = 0.75; back.castShadow = true; R.add(back);
+        const rock = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), lam("rimRock", () => ({ color: "#8a8378" })));
+        rock.position.set(x, gy, z); rock.scale.y = 0.78; rock.castShadow = true; R.add(rock);
+      };
+      rimRock(248, 258, 0.9); rimRock(262, 252, 1.2); rimRock(278, 258, 0.7); rimRock(190, 82, 0.5); rimRock(196, 74, 0.4);
+      const fposts: [number, number][] = [[242, 256], [252, 254], [262, 252], [272, 254], [282, 256]];
+      for (const [px, pz] of fposts) {
+        const gy = hillOrGround(px, pz);
+        const post = new THREE.Mesh(boxGeo(V(px - 0.06, gy, pz - 0.06), V(px + 0.06, gy + 1.0, pz + 0.06), 0), M.wood);
+        post.castShadow = true; R.add(post);
+      }
+      for (let i = 0; i < fposts.length - 1; i++) {
+        const [x1, z1] = fposts[i], [x2, z2] = fposts[i + 1];
+        const g1 = hillOrGround(x1, z1), g2 = hillOrGround(x2, z2);
+        const a1 = new THREE.Vector3(x1, g1 + 0.5, z1), b1 = new THREE.Vector3(x2, g2 + 0.5, z2);
+        const a2 = new THREE.Vector3(x1, g1 + 0.85, z1), b2 = new THREE.Vector3(x2, g2 + 0.85, z2);
+        for (const [ra, rb] of [[a1, b1], [a2, b2]] as const) {
+          const rail = new THREE.Mesh(beamBetween(ra, rb, 0.06), M.wood);
+          rail.castShadow = true; R.add(rail);
+        }
+      }
     }
     // extra tufts/flowers/bush along the S1 sightline extension NE of the group (the only ground
     // strip S1 actually sees past the characters): tufts (182,73)/(184,75)/(186,76.5)/(183,78) +
@@ -1099,7 +1227,11 @@ export class World {
       }
       const topSulfur = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 8), Msulfur);
       topSulfur.position.set(1.0, D0 + 0.82, 50.4); topSulfur.scale.y = 0.5; topSulfur.castShadow = true; R.add(topSulfur);
-      stencilPlane("KARET MENTAH", 0.585, D0 + 0.635, 50.2, 0.7, 0.15, -Math.PI / 2);
+      // B4 §8 R3 #10: was (0.585, D0+0.635, 50.2), 0.7x0.15 — in the 9-frame S5c dolly push the stencil
+      // drifted into the "JATUH" caption (caption zone: sx -0.35..0.35, sy -0.50..-0.75). Now at the
+      // NORTH end of the west apron, lower + smaller (0.5x0.13): S5c projection sx 0.74, sy -0.50 —
+      // clear of the caption by ~0.4 sx, fully inside the frame, still on the west face (S6a sees it).
+      stencilPlane("KARET MENTAH", 0.585, D0 + 0.58, 50.35, 0.5, 0.13, -Math.PI / 2);
     }
     // ---- ladder leaning on the east wall (5.7, 54.5), 2.3 m tall: vertical texture in the
     // z 52-56 east cluster, background of S8a (~9 deg off-axis); out of S7a/S9a.
@@ -1130,15 +1262,23 @@ export class World {
       const fl = kitClone(kit, fn as string, 0.5);
       if (fl) { fl.position.set(fx as number, D0, fz as number); R.add(fl); }
     }
-    // ---- rope coil (z 44-48 east cluster, shot-9 foreground): 3 stacked hemp tori at (4.9, 48.2),
-    // low (0.32 m) so it reads as a foreground blob at the bottom of S9a/S8a, 1.17 m east of the
-    // camera->Goodyear sightline — never covering him.
+    // ---- rope coil (z 44-48 east cluster, shot-9 foreground): B4 §8 R3 #9 — the old stack (3 tori,
+    // tube 0.07, same centre, one colour) read as a pile of DONUTS in f1361/f1381. Now 4 FLATTER
+    // rings (tube 0.045), staggered centres + alternating hemp tones + tilted top ring, and a loose
+    // tail uncoiling east — a coil of rope, not a stack of rings. Same centre (4.9, 48.2), same
+    // ~0.3 m footprint, still 1.17 m east of the camera->Goodyear sightline.
     {
       const Mrope = lam("rope", () => ({ color: "#b99a6a" }));
-      for (const [rr, ry] of [[0.28, 0.07], [0.24, 0.2], [0.2, 0.32]] as const) {
-        const coil = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.07, 8, 24), Mrope);
-        coil.rotation.x = Math.PI / 2; coil.position.set(4.9, D0 + ry, 48.2); coil.castShadow = true; coil.receiveShadow = true; R.add(coil);
+      const MropeDark = lam("ropeDark", () => ({ color: "#8a6f45" }));
+      const rings: [number, number, number, number][] = [[0.3, 0.05, 0, 0], [0.28, 0.13, 0.02, 0.01], [0.26, 0.21, -0.02, -0.01], [0.23, 0.29, 0.01, 0.02]];
+      for (let i = 0; i < rings.length; i++) {
+        const [rr, ry, jx, jz] = rings[i];
+        const coil = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.045, 8, 28), i % 2 ? MropeDark : Mrope);
+        coil.rotation.x = Math.PI / 2 + (i === 3 ? 0.1 : 0);
+        coil.position.set(4.9 + jx, D0 + ry, 48.2 + jz); coil.castShadow = true; coil.receiveShadow = true; R.add(coil);
       }
+      const tail = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.04, 8, 20, 3.4), MropeDark); // loose end
+      tail.rotation.x = Math.PI / 2; tail.position.set(5.15, D0 + 0.05, 48.35); tail.castShadow = true; R.add(tail);
     }
 
     // water: its own mesh so the ripples can drift

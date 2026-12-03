@@ -553,6 +553,17 @@ export const grassHD = () => ctex("grassHD", 1024, 1024, (g, r) => {
       g.beginPath(); g.moveTo(xx - 3 + lean, yy - h); g.lineTo(xx, yy); g.lineTo(xx + 3 + lean, yy - h * 0.8); g.stroke();
     });
   }
+  // B4 — dark grass blades (R3 grove 2e: "bilah hijau lebih gelap ber-outline"): 500 long dark
+  // blades at higher alpha + line width, interleaved with the pale tufts — dark-on-light blade
+  // pairs are the hard edges the strict Sobel metric counts.
+  for (let i = 0; i < 500; i++) {
+    const x = U(r, 0, S), y = U(r, 0, S), h = U(r, 9, 19), lean = U(r, -4, 4);
+    wrap2(S, S, x, y, 22, (xx, yy) => {
+      g.strokeStyle = pick(r, ["rgba(58,94,38,0.62)", "rgba(46,80,30,0.6)", "rgba(70,106,44,0.55)"]);
+      g.lineWidth = 2.5;
+      g.beginPath(); g.moveTo(xx - 2 + lean, yy - h); g.lineTo(xx, yy); g.lineTo(xx + 2 + lean, yy - h * 0.85); g.stroke();
+    });
+  }
   for (let i = 0; i < 12; i++) { // flowers ~0.75 per m2
     const x = U(r, 0, S), y = U(r, 0, S), c = pick(r, ["#f7f3e8", "#f4d24a", "#f3a9bb", "#f7f3e8"]);
     wrap2(S, S, x, y, 8, (xx, yy) => {
@@ -589,12 +600,26 @@ export const furrowHD = () => ctex("furrowHD", 1024, 1024, (g, r) => {
   }
   // B3: clods 340 -> 650, bigger (rx to 18) — clods carry the Sobel edges, not deeper grooves
   // (deep dark grooves go blue-violet in the day shade branch; mid-tone clods stay warm).
+  // B4: ~40% of clods get a HARD DARK OUTLINE (the "batu alur" R3 fix: pale stones alone are
+  // soft blobs; a dark ring + light top makes each stone a high-contrast edge pair) + 60 dark
+  // stones mixed in (dark stone beside pale stone = the strongest local contrast in the furrow).
   for (let i = 0; i < 650; i++) {
     const x = U(r, 0, S), y = U(r, 0, S), rx = U(r, 5, 18), ry = rx * U(r, 0.5, 0.8);
     const col = pick(r, ["#8a5f3c", "#6b4a2f", "#3b2d27", "#bb935f", "#a87b4e", "#77573a"]);
+    const outlined = r() < 0.4;
     wrap2(S, S, x, y, rx + 4, (xx, yy) => {
       g.fillStyle = col; g.beginPath(); g.ellipse(xx, yy, rx, ry, U(r, -0.4, 0.4), 0, TAU); g.fill();
+      if (outlined) { g.strokeStyle = "rgba(38,26,16,0.55)"; g.lineWidth = 2; g.stroke(); }
       g.fillStyle = "rgba(235,205,160,0.15)"; g.beginPath(); g.ellipse(xx - rx * 0.25, yy - ry * 0.35, rx * 0.45, ry * 0.4, 0, 0, TAU); g.fill();
+    });
+  }
+  for (let i = 0; i < 60; i++) { // B4: dark stones — near-black-brown, pale top lip, dark ring
+    const x = U(r, 0, S), y = U(r, 0, S), rx = U(r, 3, 7), ry = rx * U(r, 0.6, 0.85);
+    wrap2(S, S, x, y, rx + 4, (xx, yy) => {
+      g.fillStyle = pick(r, ["#3a2c1e", "#4a3826", "#2e241a"]);
+      g.beginPath(); g.ellipse(xx, yy, rx, ry, U(r, -0.4, 0.4), 0, TAU); g.fill();
+      g.strokeStyle = "rgba(20,14,8,0.6)"; g.lineWidth = 1.5; g.stroke();
+      g.fillStyle = "rgba(235,205,160,0.3)"; g.beginPath(); g.ellipse(xx - rx * 0.2, yy - ry * 0.35, rx * 0.4, ry * 0.35, 0, 0, TAU); g.fill();
     });
   }
   for (let i = 0; i < 450; i++) { // fine grit
@@ -628,6 +653,34 @@ export const hillHD = () => ctex("hillHD", 1024, 1024, (g, r) => {
     const y = U(r, 0, S), h = U(r, 18, 46);
     g.fillStyle = pick(r, ["rgba(111,124,74,0.22)", "rgba(157,151,110,0.22)", "rgba(140,120,80,0.2)"]);
     g.fillRect(0, y, S, h);
+  }
+  // B4 — hard-edge hill detail (R3 grove: the hill band read as one pale smooth mass in f1701/f1686).
+  // The sphere UV stretches this tile over 100+ m, so marks must be BIG + high-contrast to survive:
+  // dark-outlined boulders, fence lines with posts, and dark contour arcs (field boundaries).
+  for (let i = 0; i < 22; i++) { // boulders: pale stone with a dark outline + lit top (edge pops at any distance)
+    const x = U(r, 0, S), y = U(r, 0, S), rx = U(r, 14, 34), ry = rx * U(r, 0.55, 0.8);
+    wrap2(S, S, x, y, rx + 6, (xx, yy) => {
+      g.fillStyle = pick(r, ["#9a938a", "#8a8378", "#b0a89c", "#7d766c"]);
+      g.beginPath(); g.ellipse(xx, yy, rx, ry, U(r, -0.3, 0.3), 0, TAU); g.fill();
+      g.strokeStyle = "rgba(45,50,28,0.55)"; g.lineWidth = 2.5; g.stroke();
+      g.fillStyle = "rgba(255,250,235,0.28)";
+      g.beginPath(); g.ellipse(xx - rx * 0.25, yy - ry * 0.35, rx * 0.45, ry * 0.4, 0, 0, TAU); g.fill();
+    });
+  }
+  for (let i = 0; i < 3; i++) { // fence / hedgerow lines across the slope: dark rail + post ticks
+    const y = U(r, 60, S - 60);
+    g.strokeStyle = "rgba(58,48,30,0.5)"; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(0, y); g.lineTo(S, y + U(r, -14, 14)); g.stroke();
+    g.beginPath(); g.moveTo(0, y + 22); g.lineTo(S, y + 22 + U(r, -14, 14)); g.stroke();
+    g.lineWidth = 2;
+    for (let x = 20; x < S; x += 42 + U(r, -8, 8)) {
+      g.beginPath(); g.moveTo(x, y - 6); g.lineTo(x, y + 28); g.stroke();
+    }
+  }
+  for (let i = 0; i < 9; i++) { // dark contour arcs — field-boundary curves on the slope
+    const x = U(r, 0, S), y = U(r, 0, S), rad = U(r, 90, 260);
+    g.strokeStyle = "rgba(70,80,40,0.42)"; g.lineWidth = 3;
+    g.beginPath(); g.arc(x, y, rad, U(r, 0, 3), U(r, 3, 6.2)); g.stroke();
   }
 });
 
@@ -793,10 +846,13 @@ export const cloudHD = (seed: number, pal = CLOUD_DAY) => ctex(`cloudHD_${pal.li
     for (const l of lobes) { const x = l.x + dx * l.r, y = l.y + dy * l.r; g.moveTo(x + l.r * k, y); g.arc(x, y, l.r * k, 0, TAU); }
     g.fill(); g.restore();
   };
+  layer(0, 0.09, 1.02, dim(pal.shade, 0.7), 3); // B4: dark bottom rim — the graded underside peeks
+  // below the silhouette, so the cloud's lower edge reads as a hard line, not a white blob on blue.
   layer(0, 0, 1.0, pal.shade, 6);         // silhouette in the underside tone
   layer(-0.04, -0.12, 0.9, pal.mid, 8);   // mid band
   layer(-0.1, -0.26, 0.72, pal.lit, 10);  // sunlit crown, offset up-left
   layer(-0.14, -0.34, 0.5, pal.lit, 4);   // B3: bright cores — crisp internal edges, cloud reads graded not flat
+  layer(-0.1, -0.3, 0.68, pal.lit, 2);    // B4: crisp sunlit top rim (thin, low blur = hard upper edge)
   g.globalCompositeOperation = "destination-in"; // flat, soft bottom
   const m = g.createLinearGradient(0, base - 18, 0, base + 6);
   m.addColorStop(0, "rgba(0,0,0,1)"); m.addColorStop(1, "rgba(0,0,0,0)");
@@ -822,14 +878,32 @@ export const leafVarHD = (v: number) => {
     for (let k = 0; k < 70; k++) {
       const x = r() * 256, y = 10 + r() * 108, rad = 5 + r() * 9, light = y < 64 ? r() < 0.7 : r() < 0.25;
       for (const ox of [-256, 0, 256]) {
-        g.strokeStyle = light ? "rgba(225,255,170,0.3)" : "rgba(20,70,30,0.3)"; g.lineWidth = 2.5; g.lineCap = "round";
+        g.strokeStyle = light ? "rgba(225,255,170,0.38)" : "rgba(20,70,30,0.38)"; g.lineWidth = 2.5; g.lineCap = "round";
+        g.beginPath(); g.arc(x + ox, y + rad * 0.6, rad, Math.PI * 1.15, Math.PI * 1.85); g.stroke();
+      }
+    }
+    // B4 — hard edges INSIDE the canopy (R3 grove: strict edges need high-contrast dark/light
+    // pairs, not just mid-tone dabs): dark outline arcs along the shaded belly + bright rim arcs
+    // along the sunlit crown, both thicker + stronger alpha than the soft dabs above.
+    for (let k = 0; k < 14; k++) {
+      const x = r() * 256, y = 68 + r() * 52, rad = 6 + r() * 10;
+      for (const ox of [-256, 0, 256]) {
+        g.strokeStyle = "rgba(18,52,22,0.5)"; g.lineWidth = 3.5; g.lineCap = "round";
+        g.beginPath(); g.arc(x + ox, y + rad * 0.6, rad, Math.PI * 1.1, Math.PI * 1.9); g.stroke();
+      }
+    }
+    for (let k = 0; k < 12; k++) {
+      const x = r() * 256, y = 6 + r() * 44, rad = 5 + r() * 9;
+      for (const ox of [-256, 0, 256]) {
+        g.strokeStyle = "rgba(235,255,180,0.5)"; g.lineWidth = 3; g.lineCap = "round";
         g.beginPath(); g.arc(x + ox, y + rad * 0.6, rad, Math.PI * 1.15, Math.PI * 1.85); g.stroke();
       }
     }
     for (let k = 0; k < 14; k++) { // darker leaf-cluster knots (canopy reads clumped, not one smooth ball)
       const x = r() * 256, y = 20 + r() * 90, rad = 6 + r() * 10;
-      g.fillStyle = "rgba(30,60,25,0.22)";
+      g.fillStyle = "rgba(30,60,25,0.3)";
       g.beginPath(); g.arc(x, y, rad, 0, TAU); g.fill();
+      g.strokeStyle = "rgba(18,45,20,0.4)"; g.lineWidth = 1.5; g.stroke();
     }
   });
 };
@@ -878,3 +952,67 @@ export const chainHD = () => ctex("chainHD", 256, 1024, (g) => {
   }
 });
 
+
+/** B4 — chimney brick, 128 x 512 for the stove pipe (0.16 m wide x 1.5 m tall, boxGeo tile 0 =
+ *  whole texture per face): 6 courses, 2 bricks per course (~0.08 m bricks — right scale for a
+ *  stove pipe), warm red-brown with per-brick jitter + pale mortar + light top lip + dark outline
+ *  per brick, soot-blackened band at the top. Replaces the flat dark-grey MdoorIron pipe that read
+ *  as a black monolith in f751/f781/f1471. */
+export const chimneyBrick = () => ctex("chimneyBrick", 128, 512, (g, r) => {
+  const W = 128, H = 512;
+  g.fillStyle = "#d8cbb2"; g.fillRect(0, 0, W, H); // pale mortar
+  const rows = 6, bh = H / rows;
+  for (let row = 0; row < rows; row++) {
+    const y = row * bh, off = (row % 2) * 32;
+    for (let i = -1; i < 3; i++) {
+      const x = i * 64 - off;
+      g.fillStyle = jit(r, pick(r, ["#b4502f", "#a8482a", "#bd5a35", "#9c4526", "#c06440"]), 0.16, 5, 0.12);
+      g.fillRect(x + 2, y + 2, 60, bh - 4);
+      g.fillStyle = "rgba(255,235,210,0.18)"; g.fillRect(x + 4, y + 2, 56, 3); // light top lip
+      g.fillStyle = "rgba(70,30,20,0.16)"; g.fillRect(x + 4, y + bh - 5, 56, 3); // bottom shade
+      g.strokeStyle = "rgba(60,35,25,0.5)"; g.lineWidth = 1.5; g.strokeRect(x + 2, y + 2, 60, bh - 4);
+    }
+  }
+  for (let i = 0; i < 8; i++) { // soot blotches, denser toward the top
+    const x = U(r, 0, W), y = U(r, 0, 150), rad = U(r, 12, 40);
+    const gr = g.createRadialGradient(x, y, 0, x, y, rad);
+    gr.addColorStop(0, "rgba(40,32,28,0.35)"); gr.addColorStop(1, "rgba(40,32,28,0)");
+    g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+  }
+});
+
+/** B4 — hot stove plate, 256 x 256 for the stoveTop slab (boxGeo tile 0 = whole texture on the
+ *  top face): dark iron, NOT pale yellow — glowing orange cracks + ember dots + corner rivets.
+ *  The old Mfire slab (flat colour 2.2,1.1,0.25) rendered as a pale-yellow board in f751/f781/f1471.
+ *  Pair with MeshBasicMaterial colour (1.6,1.05,0.6) so the cracks stay hot enough to bloom. */
+export const hotPlateTex = () => ctex("hotPlate", 256, 256, (g, r) => {
+  const W = 256, H = 256;
+  const gr = g.createLinearGradient(0, 0, W, H);
+  gr.addColorStop(0, "#3a3230"); gr.addColorStop(0.55, "#2c2624"); gr.addColorStop(1, "#241f1e");
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 26; i++) { // brushed-iron streaks
+    const y = r() * H;
+    g.strokeStyle = pick(r, ["rgba(120,105,95,0.14)", "rgba(20,16,14,0.2)"]); g.lineWidth = 1.5 + r() * 2;
+    g.beginPath(); g.moveTo(0, y); g.lineTo(W, y + (r() - 0.5) * 10); g.stroke();
+  }
+  // glowing cracks: jagged orange polylines with a soft outer glow, 5 across the plate
+  for (let k = 0; k < 5; k++) {
+    let x = U(r, 20, W - 20), y = U(r, 20, 40);
+    const pts: [number, number][] = [[x, y]];
+    for (let s = 0; s < 6; s++) { x += U(r, -26, 26); y += U(r, 22, 40); pts.push([x, y]); }
+    for (const [lw, col] of [[9, "rgba(255,90,0,0.28)"], [4, "#ff7a1e"], [1.8, "#ffc46a"]] as const) {
+      g.strokeStyle = col; g.lineWidth = lw; g.lineCap = "round"; g.lineJoin = "round";
+      g.beginPath(); pts.forEach(([px, py], i) => { if (i) g.lineTo(px, py); else g.moveTo(px, py); }); g.stroke();
+    }
+  }
+  for (let i = 0; i < 12; i++) { // ember dots
+    const x = U(r, 16, W - 16), y = U(r, 16, H - 16), rad = U(r, 4, 10);
+    const eg = g.createRadialGradient(x, y, 0, x, y, rad);
+    eg.addColorStop(0, "rgba(255,180,70,0.95)"); eg.addColorStop(0.6, "rgba(255,110,20,0.5)"); eg.addColorStop(1, "rgba(255,110,20,0)");
+    g.fillStyle = eg; g.beginPath(); g.arc(x, y, rad, 0, TAU); g.fill();
+  }
+  for (const [x, y] of [[18, 18], [W - 18, 18], [18, H - 18], [W - 18, H - 18]] as const) { // rivets
+    g.fillStyle = "#17120f"; g.beginPath(); g.arc(x, y, 7, 0, TAU); g.fill();
+    g.fillStyle = "rgba(255,240,215,0.5)"; g.beginPath(); g.arc(x - 2, y - 2, 2, 0, TAU); g.fill();
+  }
+});

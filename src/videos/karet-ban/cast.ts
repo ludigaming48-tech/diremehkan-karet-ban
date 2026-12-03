@@ -7,7 +7,7 @@ import * as THREE from "three";
 import {
   Pen, bodyFront, bodySide, GOODYEAR, MRS_GOODYEAR, HELPER, KID, townsfolk,
   fxBurst, fxStars, fxCreak, fxRing, fxBlob, fxShadow, fxContact,
-  fxRubber, fxRubberDrip, fxRubberLift, fxSulfur, fxFlame, fxWheel, fxCross, fxCoin, fxSplash,
+  fxRubber, fxRubberDrip, fxRubberLift, fxSulfur, fxFlame, fxPour, fxMolten, fxWheel, fxCross, fxCoin, fxSplash,
   Outfit, Expr, FrontOpts, SideOpts,
 } from "./toon";
 import {
@@ -272,11 +272,14 @@ export const stage = (id: number, t: number, b: BridgeState, cam: CamInfo): Stag
     // A2 (§8 #6): Goodyear (2.2,51) -> (2.6,51.2) — ke sumbu kamera pouring CU S4b; S4a wide tetap UTUH.
     stand(cam, t, out, G, 2.6, 51.2, t < 24.28 ? "neutral" : "shock");
     out.fx.push({ key: "flame", cw: 300, ch: 400, draw: (p) => fxFlame(p, t), x: 3.2, y: D0 + 1.0, z: 52.5, w: 0.55, h: 0.73 });
-    out.fx.push({ key: "sulfur-stove", cw: 300, ch: 300, draw: fxSulfur, x: 2.6, y: D0 + 1.15, z: 52.5, w: 0.38, h: 0.38 });
+    out.fx.push({ key: "sulfur-stove", cw: 300, ch: 300, draw: fxSulfur, x: 2.9, y: D0 + 1.08, z: 52.25, w: 0.38, h: 0.38 }); // A3 R3: (2.6,52.5) -> (2.9,52.25) di atas pelat api — anchor lama 0,15 m barat badan kompor, melayang di samping kepala Goodyear (f751, kartu G menutupi 55%); kini di ujung barat pelat, di bawah aliran tuang S4b
     // A2 POURING (S4b, t>=25.23 = f757 "SEPOTONG"): tuangan belerang + gumpalan karet mengalir
     // dari tangan Goodyear ke kompor — tangan + tuangan + api semua di frame S4b.
     if (t >= 25.23) {
-      out.fx.push({ key: "sulfur-pour", cw: 300, ch: 300, draw: fxSulfur, x: 2.9, y: D0 + 1.35, z: 51.9, w: 0.3, h: 0.45 });
+      // A3 R3 wiring B4 (fxPour baru, toon.ts:1068): aliran jatuh tipis 300x400 — draw fxSulfur ->
+      // (p) => fxPour(p, t) + ch 300 -> 400 (kanvas TINGGI; ch 300 memotong aliran). Anchor TETAP
+      // (2.9,D0+1.35,51.9) per B4; rubber-pour TETAP fxRubber (gumpalan jatuh di ujung aliran).
+      out.fx.push({ key: "sulfur-pour", cw: 300, ch: 400, draw: (p) => fxPour(p, t), x: 2.9, y: D0 + 1.35, z: 51.9, w: 0.3, h: 0.45 });
       out.fx.push({ key: "rubber-pour", cw: 300, ch: 300, draw: fxRubber, x: 2.95, y: D0 + 1.15, z: 52.1, w: 0.35, h: 0.3 });
     }
   } else if (id === 5) { // JATUH + "Ternyata tidak": the sulfur-mixed lump drops onto the hot stove (26.82-27.14 s), then bursts; shock turns to a grin at "Ternyata" (t 30.68)
@@ -306,11 +309,14 @@ export const stage = (id: number, t: number, b: BridgeState, cam: CamInfo): Stag
   } else if (id === 7) { // VULKANISASI: Goodyear lifts the rubber high ("vulkanisasi" t 38.44; year card via Bridge.tsx)
     stand(cam, t, out, G, -1.5, 50, t < 38.44 ? "grin" : "laugh");
     if (t >= 38.44) {
-      // A2 (§8, koordinasi B2): karet-terangkat = STRIP AMBER DIAGONAL (fxRubberLift, kartu
-      // 0.42 x 0.42 di (-1.5, D0+2.15, 50) — geometri yang dirancang B2 di toon.ts; pita
-      // memanjang w0.95 A2-lama DIBATALKAN karena kanvas fxRubberLift akan gepeng jadi garis).
-      // Burst emas (fxBurst) TETAP DIHAPUS — B2 mengizinkan keduanya, strip saja sudah terbaca.
-      out.fx.push({ key: "rubber-lift", cw: 300, ch: 300, draw: fxRubberLift, x: -1.5, y: D0 + 2.15, z: 50, w: 0.42, h: 0.42 });
+      // A3 R3: strip PINDAH dari atas kepala ke tangan Goodyear (tugas R3 item 3 — f1164: kapsul
+      // cokelat melayang tanpa tangan). fxRubberLift BARU B4 (toon.ts:1029): strip panjang/tipis/
+      // amber, ujung grip di bawah-kiri kanvas (16,256) + drip bulb; offset grip dari pusat kartu
+      // (+0,447w, -0,353h) → pusat kartu (-1,46, D0+1,20, 49,9) menaruh ujung grip TEPAT di tangan
+      // kanan Goodyear (-1,15, D0+0,95, 50); strip 0,7 m (dulu 0,42) melintang dada ke bahu kiri
+      // (-1,77, D0+1,34). z=49,9 (0,1 m di depan bidang kartu tokoh, cegah z-fighting). Kamera S7c
+      // ikut turun (story.ts) agar tangan + strip + Wife seframe. DOF f1162 = pusat strip baru.
+      out.fx.push({ key: "rubber-lift", cw: 300, ch: 300, draw: fxRubberLift, x: -1.46, y: D0 + 1.20, z: 49.9, w: 0.7, h: 0.7 });
     }
     // A2 (§8 #5): Helper (0.3,51.2) -> (2.2,50.6) — di v2 ia berdiri TEPAT di garis kamera S7b ->
     // papan diagram, menutupi "L" BELERANG + "S" PANAS (f1156); kini di timur papan (di samping meja
@@ -343,7 +349,13 @@ export const stage = (id: number, t: number, b: BridgeState, cam: CamInfo): Stag
     }
     if (t >= 48.17 && t < 50.24) {
       out.fx.push({ key: "flame-vulcan", cw: 300, ch: 400, draw: (p) => fxFlame(p, t), x: 3.2, y: D0 + 1.0, z: 52.5, w: 0.65, h: 0.87 });
-      out.fx.push({ key: "rubber-molten", cw: 300, ch: 300, draw: fxRubber, x: 3.2, y: D0 + 1.3, z: 52.5, w: 0.6, h: 0.35 });
+      // A3 R3 wiring B4 (fxMolten baru, toon.ts:1109): draw fxRubber -> fxMolten (amoeba amber
+      // gelap, tanpa dot — cakram lama terbaca seperti kue) + anchor (3.2,D0+1.3,52.5) ->
+      // (2.95,D0+1.22,52.2): barat-daya sumbu cerobong, di atas pelat panas. Anchor lama TEPAT di
+      // sumbu cerobong (x 3.12-3.28, z 52.55-52.71) sehingga billboard MEMOTONG cerobong dan
+      // cerobong tampak menusuk cakram (f1471); geser 0,3 m ke selatan mengeluarkan seluruh bidang
+      // kartu dari cerobong. Ukuran w/h tetap 0,6 x 0,35. Kamera S9d ikut pindah ke barat-daya.
+      out.fx.push({ key: "rubber-molten", cw: 300, ch: 300, draw: fxMolten, x: 2.95, y: D0 + 1.22, z: 52.2, w: 0.6, h: 0.35 });
     }
   } else if (id === 10) { // TWIST: Goodyear laughs in the grove — "fondasi roda dunia"
     // A2 (§8 #4 PAYOFF, S10c t>=56.44 = f1693 "SEMUANYA"): Goodyear + Helper pindah ke sisi

@@ -1024,18 +1024,113 @@ export const fxRubberDrip = (p: Pen) => {
   p.ell(128, 150, 11, 42, "#f7d9a0", 0); // gloss streak down the droplet
   p.ell(138, 108, 8, 16, "#ffe9b8", 0);
 };
-/** a strip of rubber pulled taut on a 300 x 300 canvas: a gently sagging amber band with a gloss line.
- *  B2 §8: for the S7c lift CU (cast.ts "rubber-lift", 0.42 x 0.42 at (-1.5, D0+2.15, 50)) — a stretched
- *  strip reads as rubber being pulled, never a ball. Drawn with ink-free strokes (line ink=false) so no
- *  black rim eats the amber. A2 wiring: draw: fxRubberLift on the rubber-lift fx (cast.ts); keep the new
- *  gold fxBurst beside it (small) or drop the burst — either reads now. */
+/** a strip of rubber pulled taut on a 300 x 300 canvas: a LONG, THIN, glossy AMBER strip with
+ *  TAPERED POINTED ends (never a fat capsule) — diagonal from the grip end (bottom-left, by
+ *  Goodyear's hand) to the far end (top-right). B4 §8 R3: the B2 strip (round-capped p.line,
+ *  44 px amber over a 52 px under-edge) rendered in f1164 as a fat brown sausage floating mid-air.
+ *  This one is a filled TAPERED band (4 px at the points, 26 px at the belly), bright amber
+ *  (#b07a35 body, #e8a94e top face, #ffe9b8 gloss), a dark under-edge drawn as a separate offset
+ *  band (not a fat rim), and a small drip bulb at the grip end so the strip has visible ends.
+ *  Same signature (p) — cast.ts "rubber-lift" (0.42 x 0.42 at (-1.5, D0+2.15, 50)) unchanged. */
 export const fxRubberLift = (p: Pen) => {
-  const pts: [number, number][] = [[28, 202], [90, 186], [150, 160], [210, 138], [272, 122]];
-  p.line(pts, "#3a2410", 52, false); // dark-brown under-edge
-  p.line(pts, "#7a4a22", 44, false); // amber strip
-  const hi: [number, number][] = [[36, 192], [96, 176], [152, 152], [208, 132], [264, 118]];
-  p.line(hi, "#a06a32", 16, false); // warm top face
-  p.line(hi, "#f7d9a0", 6, false); // gloss line along the pull
+  // centreline from grip (bottom-left) to far end (top-right); thickness tapers to points at both ends
+  const cx = (s: number) => 16 + 268 * s, cy = (s: number) => 256 - 168 * s;
+  const th = (s: number) => 2 + 11 * Math.sin(Math.PI * s) ** 0.8; // half-thickness: 2 at ends, 13 at belly
+  const nx = 0.531, ny = 0.848; // unit normal to the centreline
+  const band = (dy: number, scale: number): [number, number][] => {
+    const top: [number, number][] = [], bot: [number, number][] = [];
+    for (let i = 0; i <= 10; i++) {
+      const s = i / 10, t = th(s) * scale;
+      top.push([cx(s) + nx * t, cy(s) + dy + ny * t]);
+      bot.push([cx(s) - nx * t, cy(s) + dy - ny * t]);
+    }
+    return [...top, ...bot.reverse()];
+  };
+  p.poly(band(5, 1.15), "#3a2410", 0); // dark under-edge, offset down so it peeks below the amber
+  p.poly(band(0, 1), "#b07a35", 0); // bright amber body
+  p.poly(band(-4, 0.55), "#e8a94e", 0); // warm top face (upper half of the band)
+  // gloss line along the pull (just above the centreline)
+  const gl: [number, number][] = [];
+  for (let i = 0; i <= 8; i++) { const s = 0.08 + (0.84 * i) / 8; gl.push([cx(s) + nx * 2, cy(s) - 3 + ny * 2]); }
+  p.line(gl, "#ffe9b8", 5, false);
+  // drip bulb at the grip end + a bright catch at the far tip: the ends are VISIBLE, not cut off
+  p.ell(18, 262, 10, 13, "#7a4a22", 0);
+  p.ell(15, 258, 4, 6, "#ffe9b8", 0);
+  p.ell(282, 90, 5, 4, "#ffe9b8", 0);
+};
+/** a falling pour stream on a 300 x 400 canvas (tall): a thin wobbling amber-yellow stream with a
+ *  source blob at the top, a gloss line down its centre, and three detached droplets falling below
+ *  it; t in 0..1 animates the droplets' fall. B4 §8 R3: the S4b pour (f781) read as "serpih kuning
+ *  melayang + cakram cokelat" — fxSulfur crystals + an fxRubber lump, no falling stream, no vessel
+ *  tilt. This is the stream itself. WIRING (A3, cast.ts): "sulfur-pour" (2.9, D0+1.35, 51.9,
+ *  w 0.3 h 0.45) draw: fxSulfur -> draw: (p) => fxPour(p, t), cw 300 ch 400 (tall canvas);
+ *  "rubber-pour" keeps fxRubber (the falling lump) — stream + lump together read as one pour. */
+export const fxPour = (p: Pen, t: number) => {
+  const wob = (y: number) => 6 * Math.sin(y * 0.045 + t * 6);
+  const half = (y: number) => 8 - (y / 400) * 2 + (y > 260 ? (y - 260) * 0.06 : 0); // 8 -> 6, gathers at the base
+  const left: [number, number][] = [], right: [number, number][] = [];
+  for (let y = 8; y <= 296; y += 16) {
+    left.push([150 - half(y) + wob(y), y]);
+    right.push([150 + half(y) + wob(y), y]);
+  }
+  const stream: [number, number][] = [...left, ...right.reverse()];
+  p.poly(stream, "#e8a51e", 0); // amber stream body
+  // yellow sulfur top half (the mixture is sulfur-yellow where it leaves the hand)
+  const topHalf: [number, number][] = [];
+  for (let y = 8; y <= 168; y += 16) topHalf.push([150 - half(y) + wob(y), y]);
+  for (let y = 168; y >= 8; y -= 16) topHalf.push([150 + half(y) + wob(y), y]);
+  p.poly(topHalf, "#f2d95c", 0);
+  // gloss line down the centre of the stream
+  const gl: [number, number][] = [];
+  for (let y = 20; y <= 280; y += 20) gl.push([147 + wob(y), y]);
+  p.line(gl, "#fff3b0", 4, false);
+  // dark edge lines so the thin stream separates from the bright stove behind it
+  p.stroke(left, 2, "#a8741a");
+  p.stroke(right, 2, "#a8741a");
+  // source blob where the stream leaves the hand / lump
+  p.ell(150, 12, 22, 12, "#f2d95c", 0);
+  p.ell(144, 9, 8, 4, "#fff3b0", 0);
+  // three detached droplets, falling with t (wrap so the motion loops)
+  for (const [dx, base, rx, ry] of [[0, 318, 10, 14], [-13, 348, 7, 10], [13, 366, 5, 8]] as const) {
+    const yy = base + ((t * 40 + dx * 3) % 26);
+    p.ell(150 + dx + wob(yy), yy, rx, ry, "#e8a51e", 0);
+    p.ell(150 + dx + wob(yy) - 3, yy - 4, rx * 0.3, ry * 0.35, "#fff3b0", 0);
+  }
+};
+/** molten rubber on the hot stove, 300 x 300 canvas: an IRREGULAR dark-amber glossy puddle —
+ *  wobbly amoeba outline (never a perfect disc), darker than raw rubber (#5e3a17 body, #7a4a22
+ *  crown), two gloss streaks, a bright rim on the sunlit edge, two ooze lobes at the lower edge,
+ *  and NO pit dots (the dots are what made the old fxRubber disc read as a cookie in f1471).
+ *  B4 §8 R3. WIRING (A3, cast.ts): "rubber-molten" (3.2, D0+1.3, 52.5, w 0.6 h 0.35)
+ *  draw: fxRubber -> draw: fxMolten. ANCHOR (A3 — penting): pindah ke (2.95, D0+1.22, 52.2):
+ *  barat-daya sumbu cerobong, di atas pelat panas — anchor lama (3.2, 52.5) TEPAT di sumbu cerobong
+ *  (x 3.12-3.28, z 52.55-52.71) sehingga bidang billboard kartu MEMOTONG cerobong dan cerobong
+ *  tampak menusuk cakram; geser 0.3 m ke selatan mengeluarkan seluruh bidang kartu dari cerobong. */
+export const fxMolten = (p: Pen) => {
+  const amoeba = (scale: number, dy: number): [number, number][] => {
+    const pts: [number, number][] = [];
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2;
+      const rr = (82 + 26 * Math.sin(i * 2.7 + 1.3) + 14 * Math.sin(i * 5.1)) * scale;
+      pts.push([150 + rr * Math.cos(a) * 1.12, 158 + dy + rr * Math.sin(a) * 0.82]);
+    }
+    return pts;
+  };
+  p.poly(amoeba(1.07, 4), "#2e1c0c", 0); // dark rim (slightly larger, offset down)
+  p.poly(amoeba(1, 0), "#5e3a17", 0); // dark amber body — darker than raw rubber
+  p.poly(amoeba(0.72, -14), "#7a4a22", 0); // warmer crown, offset up (sunlit side)
+  // ooze lobes spilling over the lower edge (it is MELTING, not sitting)
+  p.ell(196, 232, 26, 14, "#5e3a17", 0);
+  p.ell(108, 238, 18, 11, "#5e3a17", 0);
+  p.ell(196, 228, 18, 9, "#7a4a22", 0);
+  // gloss streaks: wet, molten surface
+  p.ell(118, 128, 26, 10, "#f7d9a0", 0, 0, 360, -18);
+  p.ell(168, 150, 16, 7, "#ffe9b8", 0, 0, 360, -12);
+  // bright rim on the sunlit upper edge (hard highlight = molten sheen)
+  p.arc(150, 158, 92, 88, 200, 330, 5, "#e8a94e");
+  // two subtle dark swirls (molten flow lines), NOT dots
+  p.arc(132, 168, 26, 22, 200, 20, 4, "#4a2c14");
+  p.arc(178, 182, 20, 17, 160, 340, 4, "#4a2c14");
 };
 /** sulfur chunks on a 300 x 300 canvas: sharp yellow crystals (belerang — the yellow that changes everything) */
 export const fxSulfur = (p: Pen) => {
@@ -1044,12 +1139,37 @@ export const fxSulfur = (p: Pen) => {
   p.poly([[95, 135], [130, 115], [150, 150], [115, 165]], "#f7e05a", 0);
   p.dot(120, 210, 6, "#b89a12"); p.dot(200, 210, 6, "#b89a12");
 };
-/** stove flame on a 300 x 400 canvas; t in 0..1 flickers the flame height (the kompor that never melts the rubber) */
+/** stove flame on a 300 x 400 canvas; t in 0..1 flickers the flame height (the kompor that never melts the rubber).
+ *  B4 §8 R3: the old flame drew its body at canvas y 190-410 (centre cy 300) — on the flame cards
+ *  (y D0+1.0, h 0.87) that maps to world D0+0.56..D0+1.02, i.e. the whole bright body sat INSIDE
+ *  the brick stove body (top D0+0.95) and behind the yellow top slab (D0+1.0-1.05): f751/f781/f1471
+ *  show NO flame at all. This version puts the flame body in the TOP of the canvas (base ~y 205 =
+ *  world D0+1.0, exactly the stove top; tip ~y 10), so it rises visibly ABOVE the stove from every
+ *  camera. Bigger + brighter too: wider outer tongue, three tongues, white-hot core, soft outer glow,
+ *  rising embers. Same signature (p, t) — cast.ts flame / flame-drop / flame-vulcan unchanged. */
 export const fxFlame = (p: Pen, t: number) => {
-  const fl = 1 + 0.12 * Math.sin(t * 9);
-  p.ell(150, 300, 95 * fl, 110 * fl, "#e86a1e", 8);
-  p.ell(150, 315, 62 * fl, 82 * fl, "#f2a51e", 0);
-  p.ell(150, 330, 34 * fl, 52 * fl, "#ffe9a8", 0);
+  const g = p.g;
+  const fl = 1 + 0.12 * Math.sin(t * 9), fl2 = 1 + 0.16 * Math.sin(t * 9 + 1.3);
+  // soft outer glow (canvas-space radial gradient, no ink)
+  g.save();
+  g.translate(150, 120); g.scale(1, 0.9);
+  const gr = g.createRadialGradient(0, 0, 10, 0, 0, 130);
+  gr.addColorStop(0, "rgba(255,120,20,0.4)"); gr.addColorStop(0.6, "rgba(255,120,20,0.16)"); gr.addColorStop(1, "rgba(255,120,20,0)");
+  g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 130, 0, Math.PI * 2); g.fill();
+  g.restore();
+  // side tongues (shorter, flicker out of phase)
+  p.ell(76, 168, 26 * fl2, 46 * fl2, "#f28c1e", 0);
+  p.ell(224, 168, 26 * fl, 46 * fl, "#f28c1e", 0);
+  // main tongue: base at canvas y ~220 (world = stove top), tip near y 10
+  p.ell(150, 115, 118 * fl, 105 * fl, "#e86a1e", 5); // outer, thin ink rim only
+  p.ell(150, 135, 84 * fl, 88 * fl, "#f28c1e", 0);
+  p.ell(150, 155, 55 * fl, 68 * fl, "#ffd23e", 0);
+  p.ell(150, 172, 30 * fl, 45 * fl, "#fff6c8", 0); // white-hot core
+  // rising embers (rise with t)
+  for (const [ex, ey, er] of [[112, 62, 5], [192, 44, 4], [150, 26, 4]] as const) {
+    const yy = ey - ((t * 36) % 30);
+    p.dot(ex, yy, er, "#ffd23e");
+  }
 };
 /** a bicycle wheel / tire on a 400 x 400 canvas: black tire ring, grey rim, spokes, hub.
  *  It stands in for the pneumatic tire Goodyear did NOT invent (Dunlop 1888) — shot 9 pairs it with fxCross. */

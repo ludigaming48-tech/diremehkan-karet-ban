@@ -157,7 +157,7 @@ const S3c = (f: number) => dolly([-1.45, D0 + 2.2, 41.5], [-1.45, D0 + 1.5, 51.8
 // KEDUA titik tuangan + nyaris menutupi api (proyeksi+oklusi: pour-sulfur/pour-rubber OCCLUDED
 // by char:G). S4b FINAL dari TENGGARA (4.3,47.8): G di kiri (x~0.30), tuangan di tengah (x~0.46),
 // kompor/api di kanan (x~0.77) — ketiganya terpisah di layar, tak ada yang menutupi.
-const S4a = (f: number) => dolly([5.2, D0 + 2, 44], [2.7, D0 + 1.4, 52], pushK(f, 724, 0.002), { fov: 44 }); // A2: start 5.5 -> 5.2 (0,3 m barat) — papan diagram kedua B2 (4.7,49.7) menutupi setengah api kompor dari 5.5 (sinar ke api lewat tepi barat papan); dari 5.2 api lolos penuh
+const S4a = (f: number) => dolly([4.6, D0 + 2, 44], [3.0, D0 + 1.3, 52.3], pushK(f, 724, 0.002), { fov: 44 }); // A3 R3: 5.2 -> 4.6 + look (2.7,52) -> (3.0,52.3) — api kini TEPAT di tengah (x~0.44, dulu 0.33) + sinar ke api lepas 0,29 m dari tepi barat board2 (dulu 0,09 m); G UTUH di kanan (x~0.69). fxFlame BARU B4 (badan api di atas kanvas) membuat api terbaca 15% lebar frame; sulfur-stove pindah ke pelat api (cast.ts)
 const S4b = (f: number) => dolly([4.3, D0 + 1.7, 47.8], [2.7, D0 + 1.2, 52.0], pushK(f, 757, 0.002), { fov: 48 });
 // shot 5 (the drop): CU stove top -> LOW-ANGLE cluster cut (f 814) -> CU flame (f 824) -> tighter cut as the lump falls (f 884, "jatuh" f 805); punch on "Ternyata" (f 920)
 const S5a = (f: number) => dolly([2.5, D0 + 2.2, 49], [3.2, D0 + 1.4, 52.5], pushK(f, 805, 0.002), { fov: 38 });
@@ -174,10 +174,13 @@ const S6b = (f: number) => dolly([4.2, D0 + 1.6, 50.2], [2.2, D0 + 1.35, 51], pu
 // shot 7 (vulkanisasi): yard wide -> SOUTH medium reveal on "vulkanisasi" (f 1153, diagram readable behind the group) -> CU lifted rubber (f 1162) -> WEST medium, group reaction (f 1171)
 const S7a = (f: number) => dolly([0, D0 + 6, 38], [0, D0 + 2, 52], pushK(f, 1062, 0.002), { fov: 44 });
 const S7b = (f: number) => dolly([-0.5, D0 + 2.6, 38.5], [0.2, D0 + 1.7, 51.5], pushK(f, 1153, 0.002, 0.005, 30), { fov: 52 });
-// A2 S7c: CU karet-terangkat TETAP, tapi look geser barat (-1.5 -> -1.8) + fov 36 -> 48:
-// di v2 Wife setengah terpotong tepi kanan (f1164) — kini Wife UTUH (x~0.71), strip karet
-// (cast.ts: fxRubberLift B2, kartu 0.42 x 0.42) lebar ~23% frame, wajah G ~12% (CU karet, bukan CU wajah).
-const S7c = (f: number) => dolly([-1.0, D0 + 2.4, 46.4], [-1.8, D0 + 1.95, 50.2], pushK(f, 1162, 0.0025), { fov: 48 });
+// A3 R3 S7c: kamera TURUN + MAJU (-1.0,46.4) -> (-1.2,45.5), look (-1.8,D0+1.95,50.2) -> (-1.9,D0+1.4,50.5),
+// fov 48 TETAP: strip karet PINDAH (cast.ts) dari atas kepala Goodyear ke tangan kanannya — ujung grip
+// di (-1.15,D0+0.95,49.9), strip 0,7 m melintang dada (lebar ~28% frame, dulu 23%). Kamera lama
+// memotong Goodyear (POTONG, kepala keluar frame) karena look terlalu tinggi; look baru D0+1.4
+// menaruh G UTUH (51% tinggi) + Wife UTUH (x~0.69) + strip di tengah (x 0.21-0.48). Helper keluar
+// frame kiri (bukan subjek CU ini — A1TABLE "G solo" TETAP).
+const S7c = (f: number) => dolly([-1.2, D0 + 2.2, 45.5], [-1.9, D0 + 1.4, 50.5], pushK(f, 1162, 0.0025), { fov: 48 });
 // A2 S7d: kamera mundur ke barat-daya (-7.0,41.0) fov 52 — Helper pindah ke (2.2,50.6) (§8 #5)
 // membuat trio membentang 4,8 m; dari S7d v2 (-5.5,43.5) Helper jatuh di luar frame kiri.
 const S7d = (f: number) => dolly([-7.0, D0 + 3.0, 41.0], [-0.2, D0 + 1.8, 51.2], pushK(f, 1171, 0.002), { fov: 52 });
@@ -190,20 +193,32 @@ const S8b = (f: number) => dolly([-4, D0 + 2.2, 39], [3.9, D0 + 1.3, 48.3], push
 // shot 9 (Dunlop 1888): RE-STAGE TOTAL (§8 #2, A2) — S9b v2 GAGAL (kamera tenggara (10,39)
 // menembus gerobak: badan Goodyear tersembunyi, sepeda tak terlihat, ban setengah tertutup;
 // terbukti stills f1381 + f1441). S9b lama DIHAPUS. Kunci baru (semua CUT di kata VO):
-// S9a head-on wide TETAP (f1322 bagus) -> S9b CU tangan MENEKAN ban, DARI SELATAN (f1345 "BAN ANGIN":
-// S9b v1-A2 dari UTARA DIBATALKAN — papan diagram kedua B2 (4.7,49.7, 1.5x0.95 m) berdiri 0,2 m
-// di utara Dunlop (4.6,49.5) dan menutupi Dunlop + ban + roda depan dari kamera utara (proyeksi:
-// sinar kamera->Dunlop lewat (4.59,7.14,49.7) di dalam papan). Dari selatan papan itu jadi BACKDROP
-// di belakang ban (label DUNLOP kini menghadap selatan, B2 #7, terlihat); Dunlop di kiri (x~0.28),
-// ban di tengah-kanan (x~0.66, ~38% frame), roda depan mengintip di barat ban; gerobak keluar frame) ->
+// S9a head-on wide TETAP (f1322 bagus) -> S9b CU tangan MENEKAN ban, DARI BARAT-DAYA (f1345 "BAN ANGIN":
+// A3 R3: S9b v2-A2 dari SELATAN GAGAL (stills f1361/f1381) karena DUA sebab — (1) Goodyear (3,49)
+// di luar frame kanan (sx 1,30, gate tak pernah mengeceknya); (2) gerobak Kenney 2,67x1,6x4,00 m
+// (kotak oklusi A2 [0,35,0,8,0,7] SALAH — ukuran sejati dari GLB: half [1,33,0,80,2,00]) menelan
+// ban (sinar ke ban lewat badan gerobak; ban 97% tertutup, tersisa 0,03 m). Kamera baru dari
+// BARAT-DAYA (0,44.5) fov 56, look (3.8,49.0): G UTUH (x~0.69, 38% tinggi), Dunlop UTUH (x~0.43),
+// ban tepi-barat TERLIHAT (x~0.17, lebar 24% frame), board2 jadi backdrop (x~0.44), roda depan
+// mengintip (x~0.23). Gerobak MASIH 34% interval di tepi kiri (slab latar, BUKAN selipan kecil) —
+// GRID 15 SUDUT (selatan/barat-daya/barat/barat-laut/tinggi/jauh, solve-a3b) membuktikan TIDAK ADA
+// sudut yang membersihkan gerobak ke ≤20%: ban (5.6,48.6) ada DI DALAM footprint gerobak (muka barat
+// bak x=5,53, hanya 0,07 m timur ban) — gerobak tak bisa keluar frame selama ban di frame.
+// FALLBACK (tugas R3): minta B4 GESER gerobak (lihat PROGRES-A3.md §BUTUH-B4) — kamera ini interim
+// terbaik; S9b v1-A2 dari UTARA TETAP DIBATALKAN (board2 menutupi Dunlop+ban dari utara).) ->
 // S9c CU WAJAH Dunlop (f1390 "KEMUDIAN / DARI TANGAN JOHN BOYD DUNLOP": wajah 26% frame) ->
-// S9d CU VULKANISASI (f1445 "DUNLOP / 1888": api + karet meleleh di kompor, dari timur) ->
+// S9d CU VULKANISASI (f1445 "DUNLOP / 1888": api + karet meleleh di kompor, DARI BARAT-DAYA —
+// A3 R3: kamera SE lama (4.9,50.6) menaruh cakram (anchor baru B4 (2.95,52.2)) di tepi kanan frame
+// (x 0,94, lebar 69%, setengah terpotong); kamera baru (1.0,49.0) fov 36 menaruh api (x~0.48) +
+// cakram (x~0.52) di TENGAH frame, keduanya UTUH, api 38% lebar, meja kerja + Goodyear di luar
+// frame. Cerobong TEPAT di atas tengah cakram (dx 0,01) tapi di BELAKANG cakram (dasarnya tertutup
+// tepi atas cakram) — BUKAN menusuk; VERIFIKASI DI STILLS f1471, fallback kamera barat (0.5,50.5).) ->
 // S9e DIAGRAM-AS-WORLD (f1507 "TAPI TANPA KARET GOODYEAR...": papan BELERANG+PANAS+LENTUR
 // sebagai subjek, 90% lebar frame, TANPA tokoh menutupi teks).
 const S9a = (f: number) => dolly([5.0, D0 + 2.6, 39.5], [4.4, D0 + 1.4, 49], pushK(f, 1322, 0.002), { fov: 48 });
-const S9b = (f: number) => dolly([4.9, D0 + 1.9, 43.8], [5.2, D0 + 1.25, 48.9], pushK(f, 1345, 0.0012), { fov: 52 });
-const S9c = (f: number) => dolly([4.0, D0 + 1.75, 47.0], [4.6, D0 + 1.55, 49.5], pushK(f, 1390, 0.002), { fov: 32 });
-const S9d = (f: number) => dolly([4.9, D0 + 1.5, 50.6], [3.2, D0 + 1.15, 52.5], pushK(f, 1445, 0.002), { fov: 36 });
+const S9b = (f: number) => dolly([0, D0 + 2.0, 44.5], [3.8, D0 + 1.3, 49.0], pushK(f, 1345, 0.0012), { fov: 56 });
+const S9c = (f: number) => dolly([4.0, D0 + 1.75, 47.0], [4.6, D0 + 1.55, 49.5], pushK(f, 1390, 0.002), { fov: 32 }); // A2: CU wajah Dunlop (26% frame)
+const S9d = (f: number) => dolly([1.0, D0 + 1.9, 49.0], [3.1, D0 + 1.2, 52.4], pushK(f, 1445, 0.002), { fov: 36 });
 const S9e = (f: number) => dolly([0.8, D0 + 1.7, 47.8], [0.8, D0 + 1.45, 53.2], pushK(f, 1507, 0.0015), { fov: 44 });
 // shot 10 (twist): high wide from town toward the grove, gardens/trees + yard -> glide in (f 1660) to a medium on the group of four
 const S10a = (f: number) => dolly([150, D0 + 12, 40], [180, D0 + 1, 70], pushK(f, 1573, 0.0016), { fov: 44 });
@@ -254,9 +269,9 @@ const CAMS: Record<number, Key[]> = {
   ],
   9: [
     { f: 1322, s: S9a },
-    { f: 1345, cut: true, s: S9b }, // A2: cut on "BAN ANGIN" — CU tangan menekan ban (dari utara)
+    { f: 1345, cut: true, s: S9b }, // A3 R3: cut on "BAN ANGIN" — CU tangan menekan ban dari BARAT-DAYA (A2 selatan GAGAL: G di luar frame + gerobak menelan ban)
     { f: 1390, cut: true, s: S9c }, // A2: cut on "KEMUDIAN" — CU wajah Dunlop (26% frame)
-    { f: 1445, cut: true, s: S9d }, // A2: cut on "DUNLOP" — CU vulkanisasi (api + karet meleleh)
+    { f: 1445, cut: true, s: S9d }, // A3 R3: cut on "DUNLOP" — CU vulkanisasi dari BARAT-DAYA (A2 tenggara: cakram di tepi frame)
     { f: 1507, cut: true, s: S9e }, // A2: cut on "TAPI" — diagram-as-world (tanpa karet Goodyear...)
   ],
   10: [
@@ -314,7 +329,7 @@ export const DOF: Dof[] = [
   { f: 984, cInf: 14, focus: () => [2.2, D0 + 1.35, 51] }, // hands ECU: stretched rubber
   { f: 1062, cInf: 0 }, // vulkanisasi wide
   { f: 1153, cInf: 12, focus: eyesAt(-1.5, 50) }, // Goodyear lifts the rubber
-  { f: 1162, cInf: 14, focus: () => [-1.5, D0 + 2.15, 50] }, // cluster CU: lifted rubber strip (A2/B2: kartu 0.42 di D0+2.15)
+  { f: 1162, cInf: 14, focus: () => [-1.46, D0 + 1.20, 49.9] }, // cluster CU: lifted rubber strip — A3 R3: pusat strip BARU (tangan Goodyear, kartu 0.7 di (-1.46,D0+1.20,49.9)); A2/B2 lama (-1.5,D0+2.15,50) di atas kepala
   { f: 1171, cInf: 12, focus: eyesAt(-1.5, 50) }, // cluster medium: Goodyear again
   { f: 1173, cInf: 10, focus: eyesAt(3.5, 48.6) }, // Goodyear + cart wheel MS (look S8a)
   { f: 1259, cInf: 12, focus: () => [6.5, D0 + 1.0, 47.5] }, // wheel CU
