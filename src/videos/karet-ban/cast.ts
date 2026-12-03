@@ -400,8 +400,14 @@ export const stage = (id: number, t: number, b: BridgeState, cam: CamInfo): Stag
   if (id === 1) { // HOOK: golden grove — Goodyear + helper, hook paradox ("bukannya meleleh", t 2.54; "Itulah", t 4.96)
     stand(cam, t, out, G, 179, 70, "pained"); // MENGULENI karet mentah lengket: strain sepanjang shot
     stand(cam, t, out, HELP, 181.6, 70.6, t < 4.96 ? "grin" : "nervous");
-    out.fx.push({ key: "rubber-held", cw: 300, ch: 300, draw: fxRubber, x: 179.9, y: D0 + 1.0, z: 69.9, w: 0.5, h: 0.5 });
-    out.fx.push({ key: "rubber-drip", cw: 300, ch: 300, draw: fxRubberDrip, x: 179.9, y: D0 + 0.75, z: 69.9, w: 0.28, h: 0.55 }); // B2 §8 fxRubberDrip (A2 wiring): tetesan simetris amber, tak bisa terbaca sebagai orang
+    // R10C (solver v2-work/solve-r10c.mjs §1: 0 FAIL di f61+f241): jamur R9 = bola+tetes
+    // MELAYANG bebas (179.9,69.9) 0.9 m di timur G, celah 0.05-0.07 frame dari badan G.
+    // PINDAH ke sisi-kiri (screen) G, 0.2 m DI DEPAN bidang G (resep bola-Helper yang
+    // terbukti: 0.24 m di depan bidang Helper, tumpang 100%): bola (179.36,70.01),
+    // tumpang-G 65%/63%, tetes menempel (tumpang-bola 50%) + miring rot 0.35 — terbaca
+    // karet dipegang + tetesan di sisi badan, bukan jamur berdiri bebas.
+    out.fx.push({ key: "rubber-held", cw: 300, ch: 300, draw: fxRubber, x: 179.36, y: D0 + 1.0, z: 70.01, w: 0.5, h: 0.5 });
+    out.fx.push({ key: "rubber-drip", cw: 300, ch: 300, draw: fxRubberDrip, x: 179.36, y: D0 + 0.75, z: 70.01, w: 0.28, h: 0.55, rot: 0.35 }); // B2 §8 fxRubberDrip (A2 wiring): tetesan simetris amber, tak bisa terbaca sebagai orang
     // A2 (§8 #4, H3 kedua tokoh): Helper MENGULENI BERSAMA — gumpalan karet kedua di tangannya
     out.fx.push({ key: "rubber-helper", cw: 300, ch: 300, draw: fxRubber, x: 181.3, y: D0 + 1.0, z: 70.5, w: 0.4, h: 0.4 });
   } else if (id === 2) { // DINGIN: Goodyear holds the stiff cracked rubber (mengeras t 13.46, retak t 14.30)
@@ -435,7 +441,7 @@ export const stage = (id: number, t: number, b: BridgeState, cam: CamInfo): Stag
     // R7b: peti warna di latar kompor (1,8, D0+0,5, 53,2) — solver v2-work/solve-r7b.mjs
     // v4: 0 FAIL di f751 (di balik G 27%) + f781 (di balik G 21%, pour 3%); pour780 warna
     // 97.465 -> +2.535 menuju 100k; drop814 (S5c) juga terbaca lewat kartu yang sama.
-    out.fx.push({ key: "r7b-crate-stove", cw: 400, ch: 400, draw: fxCratesWood, x: 1.8, y: D0 + 0.5, z: 53.2, w: 1.2, h: 1.2 }); // R7b3: 1.0->1.2
+    out.fx.push({ key: "r7b-crate-stove", cw: 400, ch: 400, draw: fxCratesWood, x: 2.2, y: D0 + 0.5, z: 53.2, w: 1.2, h: 1.2 }); // R7b3: 1.0->1.2; R10C: x 1.8->2.2 (solver §3a: f814 UTUH x1=0.96, 0 cover subjek di 10 frame)
     if (t >= 25.23) {
       // A3 R3 wiring B4 (fxPour baru, toon.ts:1068): aliran jatuh tipis 300x400 — draw fxSulfur ->
       // (p) => fxPour(p, t) + ch 300 -> 400 (kanvas TINGGI; ch 300 memotong aliran). Anchor TETAP
@@ -454,7 +460,7 @@ export const stage = (id: number, t: number, b: BridgeState, cam: CamInfo): Stag
     }
     out.fx.push({ key: "flame-drop", cw: 300, ch: 400, draw: (p) => fxFlame(p, t), x: 3.2, y: D0 + 1.0, z: 52.5, w: 0.65, h: 0.87 });
     // R7b: peti warna yang sama (stage 4) — f815 IN area 6,8% (di balik bench 15%), f790/f805 OUT.
-    out.fx.push({ key: "r7b-crate-stove", cw: 400, ch: 400, draw: fxCratesWood, x: 1.8, y: D0 + 0.5, z: 53.2, w: 1.2, h: 1.2 }); // R7b3: 1.0->1.2
+    out.fx.push({ key: "r7b-crate-stove", cw: 400, ch: 400, draw: fxCratesWood, x: 2.2, y: D0 + 0.5, z: 53.2, w: 1.2, h: 1.2 }); // R7b3: 1.0->1.2; R10C: x 1.8->2.2 (solver §3a: f814 UTUH x1=0.96, 0 cover subjek di 10 frame)
     if (t >= DROP1 && t < DROP1 + 0.6) {
       const u2 = q((t - DROP1) / 0.6, 30);
       out.fx.push({ key: `heatburst${u2}`, cw: 500, ch: 500, draw: (p) => fxBurst(p, u2), x: 3.2, y: D0 + 1.3, z: 52.5, w: 0.9, h: 0.9 });
@@ -488,7 +494,7 @@ export const stage = (id: number, t: number, b: BridgeState, cam: CamInfo): Stag
     stand(cam, t, out, HELP, 2.2, 50.6, "grin");
     out.fx.push({ key: "rubber-helper7", cw: 300, ch: 300, draw: fxRubber, x: 2.2, y: D0 + 1.1, z: 50.6, w: 0.5, h: 0.22 });
     // R7b: peti warna yang sama — f1062/f1164/f1156/f1171 IN area 0,8-1,0% (di balik boardMAIN 4%), 0 FAIL.
-    out.fx.push({ key: "r7b-crate-stove", cw: 400, ch: 400, draw: fxCratesWood, x: 1.8, y: D0 + 0.5, z: 53.2, w: 1.2, h: 1.2 }); // R7b3: 1.0->1.2
+    out.fx.push({ key: "r7b-crate-stove", cw: 400, ch: 400, draw: fxCratesWood, x: 2.2, y: D0 + 0.5, z: 53.2, w: 1.2, h: 1.2 }); // R7b3: 1.0->1.2; R10C: x 1.8->2.2 (solver §3a: f814 UTUH x1=0.96, 0 cover subjek di 10 frame)
     // Wife "menunjuk diagram": CATAT JUJUR — menunjuk (pose lengan) TIDAK BISA (billboard depan);
     // didekati Wife berdiri di sisi barat papan + smile (posisi -2.6,51.3 TETAP).
     stand(cam, t, out, WIFE, -2.6, 51.3, "smile"); // v2: (-3.5,51.5) -> (-2.6,51.3) — masuk frame S7b
@@ -539,7 +545,12 @@ export const stage = (id: number, t: number, b: BridgeState, cam: CamInfo): Stag
     //   sign LEBIH DEKAT jadi menang, BUKAN fail), f1471 area 14,3%. face1390 warna 97.363
     //   -> >100k; press1360 sat 0,202 -> >=0,30 (total area jenuh f1360 ~27%).
     if (t < 48.17) {
-      out.fx.push({ key: "r7b-bunting", cw: 1100, ch: 264, draw: (p) => fxBunting(p, 264), x: 2.0, y: D0 + 3.2, z: 49.0, w: 5.0, h: 1.2 }); // R7b2: h 0.9->1.2
+      // R10C (solver §2b, raster cf-rgba.mjs): bunting TINGGI h 1.2->1.5, ch 264->330
+      // (kanvas fxBunting330 cf 163.1, fill 34.1% vs 30.7%) — tuas cf press/twist1380:
+      // +3.6pp kartu f1360/f1380, efektif ~+1.7pp -> EST +1.4 cf. Biaya: ujung panji
+      // gores papan BELERANG 9-14% (teks utuh, panji di depan papan = wajar). STAGE 9
+      // SAJA (stage 8 TIDAK diubah); S9c/S9d OUT geometri (f1390 0%).
+      out.fx.push({ key: "r7b-bunting", cw: 1100, ch: 330, draw: (p) => fxBunting(p, 330), x: 2.0, y: D0 + 3.2, z: 49.0, w: 5.0, h: 1.5 }); // R7b2: h 0.9->1.2; R10C: h 1.2->1.5, ch 264->330
     }
     out.fx.push({ key: "r7b-bunting-top", cw: 1100, ch: 352, draw: (p) => fxBunting(p, 352), x: 0.8, y: D0 + 3.2, z: 52.5, w: 5.0, h: 1.6 });
     if (t < 46.33) {
@@ -558,11 +569,26 @@ export const stage = (id: number, t: number, b: BridgeState, cam: CamInfo): Stag
       // +D1d-70+M2 = 14.2%/14.3% < 15% (margin 0.7-0.8pp — TIDAK ada ruang prop ke-3; S2
       // DITOLAK: union ~15.6% > 15%, lihat PROGRES-R9C.md §2).
       out.fx.push({ key: "r9c-bunting-mid", cw: 1100, ch: 264, draw: (p) => fxBunting(p, 264), x: 2.0, y: D0 + 2.0, z: 51.0, w: 3.0, h: 0.72 });
+      // R10C (solver §2e + §2d-final): bunting BARIS-3 di bawah M2 — tuas cf kecil.
+      // h 0.45 (BUKAN 0.6): row3 0.6 mendorong union foreground S9b ke 15.0%/15.1%
+      // (cap R9C <15% — "tidak ada ruang prop ke-3"); 0.45 = union 14.8%/14.9% <15%
+      // (margin tipis 0.1-0.2pp). Final: f1361/f1381 1.0pp, f1321/f1322 1.7pp, 0 cover
+      // subjek (f1322 di balik G 18%). GATE t<46.33 (S9a-S9b saja; S9d kartu 1-2 m
+      // dari kamera). Kartu 3.0x0.45 vs kanvas 1100x264 = panji ~60% lebih lebar —
+      // kosmetik, masih terbaca bunting.
+      out.fx.push({ key: "r10c-bunting-row3", cw: 1100, ch: 264, draw: (p) => fxBunting(p, 264), x: 2.0, y: D0 + 1.6, z: 51.0, w: 3.0, h: 0.45 });
     }
     out.fx.push({ key: "r7b-barrels-e", cw: 360, ch: 300, draw: fxBarrelsWood, x: 6.9, y: D0 + 0.5, z: 53.2, w: 1.2, h: 1.0 });
     out.fx.push({ key: "r7b-crate-w", cw: 400, ch: 400, draw: fxCratesWood, x: 3.0, y: D0 + 0.45, z: 50.6, w: 0.9, h: 0.9 });
     out.fx.push({ key: "r7b-barrel-e", cw: 360, ch: 300, draw: fxBarrelsWood, x: 6.0, y: D0 + 0.4, z: 50.8, w: 0.9, h: 0.8 });
-    out.fx.push({ key: "r7b-awning", cw: 600, ch: 240, draw: fxAwning, x: 4.7, y: D0 + 3.0, z: 54.5, w: 2.4, h: 1.0 }); // R7b3: 3.0x1.2->2.4x1.0, y+0.2 (kurangi jendela tertutup di S9c)
+    // R10C (solver §2c, raster cf-rgba.mjs: fxAwning cf 129.4, fill 92.5%): awning
+    // BESAR 3.2x1.3 di S9a-S9b (t<46.33) — tuas cf press/twist1380 +1.3pp kartu
+    // (efektif ~+1.2pp -> EST +1.0 cf), 0 cover subjek (BELERANG di depan = aman).
+    // S9c+ TETAP 2.4x1.0 — guard f1440 edge 6.07% (margin 0.01pp): awning besar
+    // +4.4pp di S9d TIDAK BOLEH menyentuh frame rapuh itu. Pop ukuran tersembunyi
+    // di balik cut S9b->S9c (f1389->f1390), pola sama seperti gate t<46.33 lainnya.
+    if (t < 46.33) out.fx.push({ key: "r7b-awning", cw: 600, ch: 240, draw: fxAwning, x: 4.7, y: D0 + 3.0, z: 54.5, w: 3.2, h: 1.3 });
+    else out.fx.push({ key: "r7b-awning", cw: 600, ch: 240, draw: fxAwning, x: 4.7, y: D0 + 3.0, z: 54.5, w: 2.4, h: 1.0 }); // R7b3: 3.0x1.2->2.4x1.0, y+0.2 (kurangi jendela tertutup di S9c)
     // A2 (§8 #2): S9b (t 44.83-46.33) — tangan MENEKAN ban: gumpalan karet di puncak ban Dunlop
     // (5.6,48.6), subjek CU S9b dari utara. S9d (t 48.17-50.24) — VULKANISASI: api + karet meleleh
     // di kompor, subjek CU S9d dari timur (alasan ban bekerja = karet Goodyear yang divulkanisasi).
