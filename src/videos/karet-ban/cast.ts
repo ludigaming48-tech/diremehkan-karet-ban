@@ -7,7 +7,7 @@ import * as THREE from "three";
 import {
   Pen, bodyFront, bodySide, GOODYEAR, MRS_GOODYEAR, HELPER, KID, townsfolk,
   fxBurst, fxStars, fxCreak, fxRing, fxBlob, fxShadow, fxContact,
-  fxRubber, fxSulfur, fxFlame, fxWheel, fxCross, fxCoin,
+  fxRubber, fxRubberDrip, fxRubberLift, fxSulfur, fxFlame, fxWheel, fxCross, fxCoin, fxSplash,
   Outfit, Expr, FrontOpts, SideOpts,
 } from "./toon";
 import {
@@ -244,7 +244,9 @@ export const stage = (id: number, t: number, b: BridgeState, cam: CamInfo): Stag
     stand(cam, t, out, G, 179, 70, "pained"); // MENGULENI karet mentah lengket: strain sepanjang shot
     stand(cam, t, out, HELP, 181.6, 70.6, t < 4.96 ? "grin" : "nervous");
     out.fx.push({ key: "rubber-held", cw: 300, ch: 300, draw: fxRubber, x: 179.9, y: D0 + 1.0, z: 69.9, w: 0.5, h: 0.5 });
-    out.fx.push({ key: "rubber-drip", cw: 300, ch: 300, draw: fxRubber, x: 179.9, y: D0 + 0.75, z: 69.9, w: 0.28, h: 0.55 }); // tetesan karet lengket memanjang ke bawah
+    out.fx.push({ key: "rubber-drip", cw: 300, ch: 300, draw: fxRubberDrip, x: 179.9, y: D0 + 0.75, z: 69.9, w: 0.28, h: 0.55 }); // B2 §8 fxRubberDrip (A2 wiring): tetesan simetris amber, tak bisa terbaca sebagai orang
+    // A2 (§8 #4, H3 kedua tokoh): Helper MENGULENI BERSAMA — gumpalan karet kedua di tangannya
+    out.fx.push({ key: "rubber-helper", cw: 300, ch: 300, draw: fxRubber, x: 181.3, y: D0 + 1.0, z: 70.5, w: 0.4, h: 0.4 });
   } else if (id === 2) { // DINGIN: Goodyear holds the stiff cracked rubber (mengeras t 13.46, retak t 14.30)
     stand(cam, t, out, G, -1.5, 50, "pained");
     // DIBANTING/dipatahkan: 2 kartu pecahan terpisah sedikit (bukan 1 gumpalan utuh)
@@ -259,11 +261,24 @@ export const stage = (id: number, t: number, b: BridgeState, cam: CamInfo): Stag
     out.fx.push({ key: "rubber-fail1", cw: 300, ch: 300, draw: fxRubber, x: -4.3, y: D0 + 0.4, z: 52.3, w: 0.36, h: 0.36 });
     out.fx.push({ key: "rubber-fail2", cw: 300, ch: 300, draw: fxRubber, x: -2.6, y: D0 + 0.35, z: 52.6, w: 0.36, h: 0.36 });
     stand(cam, t, out, WIFE, -1, 52, t < 21.14 ? "nervous" : "pained");
+    // A2 (§8 #4, H3 kedua tokoh): Wife MENGHITUNG KOIN bersama Goodyear (koin kedua di tangannya,
+    // t<20.06 sama seperti koin Goodyear); Kid MEMEGANG karet (gumpalan kecil). CATAT JUJUR:
+    // "Kid menunjuk papan TUTUP" TIDAK BISA — billboard depan, tanpa pose lengan; didekati Kid
+    // memegang karet + berdiri menghadap sisi bangku/TUTUP (barat).
+    if (t < 20.06) out.fx.push({ key: "coin-wife", cw: 300, ch: 300, draw: fxCoin, x: -1.3, y: D0 + 1.1, z: 51.9, w: 0.22, h: 0.22 });
+    out.fx.push({ key: "rubber-kid", cw: 300, ch: 300, draw: fxRubber, x: 0.6, y: D0 + 0.9, z: 52.4, w: 0.25, h: 0.25 });
     stand(cam, t, out, KIDW, 0.6, 52.5, "nervous", 0.72);
   } else if (id === 4) { // STOVE: the accident approach ("Lalu suatu hari" t 24.28; year card via Bridge.tsx)
-    stand(cam, t, out, G, 2.2, 51, t < 24.28 ? "neutral" : "shock");
+    // A2 (§8 #6): Goodyear (2.2,51) -> (2.6,51.2) — ke sumbu kamera pouring CU S4b; S4a wide tetap UTUH.
+    stand(cam, t, out, G, 2.6, 51.2, t < 24.28 ? "neutral" : "shock");
     out.fx.push({ key: "flame", cw: 300, ch: 400, draw: (p) => fxFlame(p, t), x: 3.2, y: D0 + 1.0, z: 52.5, w: 0.55, h: 0.73 });
     out.fx.push({ key: "sulfur-stove", cw: 300, ch: 300, draw: fxSulfur, x: 2.6, y: D0 + 1.15, z: 52.5, w: 0.38, h: 0.38 });
+    // A2 POURING (S4b, t>=25.23 = f757 "SEPOTONG"): tuangan belerang + gumpalan karet mengalir
+    // dari tangan Goodyear ke kompor — tangan + tuangan + api semua di frame S4b.
+    if (t >= 25.23) {
+      out.fx.push({ key: "sulfur-pour", cw: 300, ch: 300, draw: fxSulfur, x: 2.9, y: D0 + 1.35, z: 51.9, w: 0.3, h: 0.45 });
+      out.fx.push({ key: "rubber-pour", cw: 300, ch: 300, draw: fxRubber, x: 2.95, y: D0 + 1.15, z: 52.1, w: 0.35, h: 0.3 });
+    }
   } else if (id === 5) { // JATUH + "Ternyata tidak": the sulfur-mixed lump drops onto the hot stove (26.82-27.14 s), then bursts; shock turns to a grin at "Ternyata" (t 30.68)
     stand(cam, t, out, G, 2.2, 51, t < 30.68 ? "shock" : "grin");
     const u = dropU(t);
@@ -291,13 +306,20 @@ export const stage = (id: number, t: number, b: BridgeState, cam: CamInfo): Stag
   } else if (id === 7) { // VULKANISASI: Goodyear lifts the rubber high ("vulkanisasi" t 38.44; year card via Bridge.tsx)
     stand(cam, t, out, G, -1.5, 50, t < 38.44 ? "grin" : "laugh");
     if (t >= 38.44) {
-      out.fx.push({ key: "rubber-lift", cw: 300, ch: 300, draw: fxRubber, x: -1.5, y: D0 + 2.15, z: 50, w: 0.42, h: 0.42 });
-      if (t < 39.04) {
-        const u = q((t - 38.44) / 0.6, 30);
-        out.fx.push({ key: `goldburst${u}`, cw: 500, ch: 500, draw: (p) => fxBurst(p, u), x: -1.5, y: D0 + 2.15, z: 50, w: 0.8, h: 0.8 });
-      }
+      // A2 (§8, koordinasi B2): karet-terangkat = STRIP AMBER DIAGONAL (fxRubberLift, kartu
+      // 0.42 x 0.42 di (-1.5, D0+2.15, 50) — geometri yang dirancang B2 di toon.ts; pita
+      // memanjang w0.95 A2-lama DIBATALKAN karena kanvas fxRubberLift akan gepeng jadi garis).
+      // Burst emas (fxBurst) TETAP DIHAPUS — B2 mengizinkan keduanya, strip saja sudah terbaca.
+      out.fx.push({ key: "rubber-lift", cw: 300, ch: 300, draw: fxRubberLift, x: -1.5, y: D0 + 2.15, z: 50, w: 0.42, h: 0.42 });
     }
-    stand(cam, t, out, HELP, 0.3, 51.2, "grin"); // v2: (1.2,51.5) -> (0.3,51.2) — masuk frame S7b
+    // A2 (§8 #5): Helper (0.3,51.2) -> (2.2,50.6) — di v2 ia berdiri TEPAT di garis kamera S7b ->
+    // papan diagram, menutupi "L" BELERANG + "S" PANAS (f1156); kini di timur papan (di samping meja
+    // kerja, 0,4 m dari tepinya), label BELERANG/PANAS/LENTUR terbaca penuh. Helper MEMEGANG ujung
+    // karet lentur (pita kedua di tangannya, §8 #4 H3 kedua tokoh).
+    stand(cam, t, out, HELP, 2.2, 50.6, "grin");
+    out.fx.push({ key: "rubber-helper7", cw: 300, ch: 300, draw: fxRubber, x: 2.2, y: D0 + 1.1, z: 50.6, w: 0.5, h: 0.22 });
+    // Wife "menunjuk diagram": CATAT JUJUR — menunjuk (pose lengan) TIDAK BISA (billboard depan);
+    // didekati Wife berdiri di sisi barat papan + smile (posisi -2.6,51.3 TETAP).
     stand(cam, t, out, WIFE, -2.6, 51.3, "smile"); // v2: (-3.5,51.5) -> (-2.6,51.3) — masuk frame S7b
   } else if (id === 8) { // 1844 + KOREKSI: patent (year card via Bridge.tsx), then he NEVER invented the tire — red X over the wheel (42.76-44.08)
     stand(cam, t, out, G, 2, 49, t < 42.76 ? "grin" : "stern");
@@ -313,10 +335,29 @@ export const stage = (id: number, t: number, b: BridgeState, cam: CamInfo): Stag
     stand(cam, t, out, { i: 5, o: townsfolk(2), okey: "dunlop" }, 4.6, 49.5, "grin");
     out.fx.push({ key: "wheel-dunlop", cw: 400, ch: 400, draw: fxWheel, x: 4.9, y: D0 + 1.0, z: 49.3, w: 0.55, h: 0.55 });
     out.fx.push({ key: "wheel", cw: 400, ch: 400, draw: fxWheel, x: 6.5, y: D0 + 1.0, z: 47.5, w: 1.1, h: 1.1 });
+    // A2 (§8 #2): S9b (t 44.84-46.33) — tangan MENEKAN ban: gumpalan karet di puncak ban Dunlop
+    // (5.6,48.6), subjek CU S9b dari utara. S9d (t 48.17-50.24) — VULKANISASI: api + karet meleleh
+    // di kompor, subjek CU S9d dari timur (alasan ban bekerja = karet Goodyear yang divulkanisasi).
+    if (t >= 44.84 && t < 46.33) {
+      out.fx.push({ key: "rubber-press", cw: 300, ch: 300, draw: fxRubber, x: 5.6, y: D0 + 1.35, z: 48.6, w: 0.45, h: 0.3 });
+    }
+    if (t >= 48.17 && t < 50.24) {
+      out.fx.push({ key: "flame-vulcan", cw: 300, ch: 400, draw: (p) => fxFlame(p, t), x: 3.2, y: D0 + 1.0, z: 52.5, w: 0.65, h: 0.87 });
+      out.fx.push({ key: "rubber-molten", cw: 300, ch: 300, draw: fxRubber, x: 3.2, y: D0 + 1.3, z: 52.5, w: 0.6, h: 0.35 });
+    }
   } else if (id === 10) { // TWIST: Goodyear laughs in the grove — "fondasi roda dunia"
-    stand(cam, t, out, G, 178, 70, "laugh");
-    stand(cam, t, out, HELP, 181.5, 70.5, "laugh");
-    stand(cam, t, out, { i: 30, o: townsfolk(1), okey: "f1" }, 176.5, 68, "smile"); // v2: 175 -> 176.5 (rapat, S10b)
+    // A2 (§8 #4 PAYOFF, S10c t>=56.44 = f1693 "SEMUANYA"): Goodyear + Helper pindah ke sisi
+    // BAN PAYOFF DUNIA B2 (175.2, D0, 71.2 — world.ts "S10 payoff tire", rot -0.26/π/4) dan
+    // BERDUA MENGANGKAT ban itu (BUKAN kartu fxWheel — kartu A2-lama DIHAPUS, akan dobel dengan
+    // ban dunia). Teleport tersembunyi di balik cut f1693 (G 3,9 m, Helper 5,5 m); di S10a/S10b
+    // keduanya tetap di posisi v2 (G 178,70 / HELP 181.5,70.5). f1/f4 tetap di posisi S10b.
+    const pay = t >= 56.44;
+    stand(cam, t, out, G, pay ? 174.3 : 178, pay ? 71.2 : 70, "laugh");
+    stand(cam, t, out, HELP, pay ? 176.1 : 181.5, pay ? 71.2 : 70.5, "laugh");
+    // A2 (§8 #4, S10b): f1 (176.5,68) -> (175.5,69.0) — di v2 f1 menutupi Goodyear ~75% dari
+    // kamera S10b (masih f1701: G hanya mengintip di balik f1); f1 digeser 1,8 m ke barat-laut
+    // (tegak lurus sightline) supaya G UTUH di S10b; f1 tetap di tepi kanan frame (sx~0.88).
+    stand(cam, t, out, { i: 30, o: townsfolk(1), okey: "f1" }, 175.5, 69, "smile"); // v2: 175 -> 176.5 (rapat, S10b) -> A2: 175.5,69 (G tak tertutup)
     stand(cam, t, out, { i: 31, o: townsfolk(4), okey: "f4" }, 182.5, 68.5, "smile"); // v2: 184 -> 182.5 (rapat, S10b)
   }
   return out;

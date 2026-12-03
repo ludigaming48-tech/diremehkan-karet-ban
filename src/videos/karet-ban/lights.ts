@@ -18,7 +18,7 @@ export const LIGHTS: Record<"day" | "golden" | "night", LightPreset> = {
     lit: [1.58, 1.5, 1.33], shade: [0.3, 0.29, 0.36], lift: [0.05, 0.06, 0.11], lambert: 0.35, sideK: 0.84, term: 0.2,
     charTint: [1.0, 0.94, 0.92], charShade: 0.86, charGrad: 0.07, bodyGrad: 0.2, sideTint: [0.92, 0.90, 0.96],
     blob: [0.62, 0.58, 0.58], actorShadow: false,
-    top: "#3e7fd2", hor: "#b8d0ec", skyCurve: [0.0, 0.5, 0.6], fog: "#c2dce9", fogNear: 20, fogFar: 260, sunDisc: "#000000",
+    top: "#3e7fd2", hor: "#b8d0ec", skyCurve: [0.0, 0.5, 0.6], fog: "#c2dce9", fogNear: 30, fogFar: 360, sunDisc: "#000000", // C1 3 Des: fogNear 20->30, fogFar 260->360 (de-haze: pohon bukit SE ~210-230 m dari kamera grove tadinya 79-88% fog -> kini 54-61%; hero tree 47-79 m 11-25% -> 5-15%; subjek jalanan <=30 m tetap 0%)
     sunCol: "#fff3e0", sunI: 2.5, sky: "#dcecff", ground: "#b49a78", hemiI: 0.7,
     bias: -0.00025, normalBias: 0.015,
   },

@@ -137,16 +137,28 @@ const S1b = (f: number) => dolly([176.0, D0 + 1.9, 62.5], [180.2, D0 + 1.5, 70.3
 // cut to CU on "dingin" (f 380)
 const S2a = (f: number) => zoom([0, D0 + 9, 36], [-1, D0 + 2, 54], 50, pushK(f, 257, 0.002));
 const S2b = (f: number) => dolly([2.5, D0 + 2.0, 48.5], [-1.5, D0 + 1.6, 50], pushK(f, 380, 0.0025), { fov: 36 });
-// shot 3 (5 years at the bench): workbench wide -> family CU on "bangkrut" (f 602)
+// shot 3 (5 years at the bench): workbench wide -> family medium on "bangkrut" (f 602)
+// A2: S3b PULL-BACK (bukan push-in): kamera mundur ke (-7.0,45.0) supaya G + Wife + Kid
+// SEMUA muat — di v2 S3b (-6.0,46.0) Kid di tepi kiri (f601) dan G di tepi kanan;
+// S3c v2 (-3.0,48.8) LEBIH PARAH: Goodyear + Kid SAMA SEKALI di luar frame f602-724
+// (terbukti still element-602.jpeg: hanya Wife + papan). S3c baru = medium-wide keluarga
+// dari SELATAN (-1.45,41.5) fov 56, pushK lambat 0.001 (di f724 G masih di dalam frame).
 const S3a = (f: number) => dolly([-7.5, D0 + 2.4, 44.8], [-2.5, D0 + 1.5, 51.8], pushK(f, 436, 0.002), { fov: 50 }); // look geser 0.3 timur: KID (0.6,52.5) lolos tepi kiri (v2: EDGE-CUT x=0.07)
-const S3b = (f: number) => dolly([-6.0, D0 + 2.1, 46.0], [-2.3, D0 + 1.6, 51.8], pushK(f, 548, 0.002), { fov: 48 });
-const S3c = (f: number) => dolly([-3.0, D0 + 1.9, 48.8], [-1.2, D0 + 1.6, 51.8], pushK(f, 602, 0.0025), { fov: 36 });
+const S3b = (f: number) => dolly([-7.0, D0 + 2.1, 45.0], [-2.1, D0 + 1.6, 51.8], pushK(f, 548, 0.002), { fov: 48 });
+const S3c = (f: number) => dolly([-1.45, D0 + 2.2, 41.5], [-1.45, D0 + 1.5, 51.8], pushK(f, 602, 0.001), { fov: 56 });
 // shot 4 (stove approach): stove wide FROM THE SOUTHEAST looking NW (latar: papan + gumpalan karet +
 // belerang + stall; S4a lama dari selatan berbagi 7 landmark dgn S5, jaccard 0.70 GAGAL — utara
 // DIBATALKAN: papan diagram (0.8,53.2) menghalangi sightline ke halaman dari utara; timur DIBATALKAN:
-// kamera masuk footprint rumah timur + rak menutupi kompor) -> CU on the stove ("Lalu suatu hari", f 724)
-const S4a = (f: number) => dolly([5.5, D0 + 2, 44], [2.7, D0 + 1.4, 52], pushK(f, 724, 0.002), { fov: 44 });
-const S4b = (f: number) => dolly([2, D0 + 1.8, 48.5], [3.2, D0 + 1.2, 52.5], pushK(f, 770, 0.002, 0.005, 30), { fov: 36 });
+// kamera masuk footprint rumah timur + rak menutupi kompor) -> POURING CU on "SEPOTONG" (f 757):
+// Goodyear MENUANG campuran (belerang/karet) ke kompor — tangan + tuangan + api terlihat (§8 #6).
+// A2: G digeser (2.2,51)->(2.6,51.2) (cast.ts) supaya di sumbu kamera; S4b lama (CU kompor dari
+// (2,48.5)) DIBATALKAN — dari situ G 26° off-axis (di luar frame) + api di tepi. S4b v1-A2 (CU dari
+// selatan (2.9,47.8)) DIBATALKAN JUGA — kartu G (73% tinggi, 50% lebar frame di 3,2 m) menutupi
+// KEDUA titik tuangan + nyaris menutupi api (proyeksi+oklusi: pour-sulfur/pour-rubber OCCLUDED
+// by char:G). S4b FINAL dari TENGGARA (4.3,47.8): G di kiri (x~0.30), tuangan di tengah (x~0.46),
+// kompor/api di kanan (x~0.77) — ketiganya terpisah di layar, tak ada yang menutupi.
+const S4a = (f: number) => dolly([5.2, D0 + 2, 44], [2.7, D0 + 1.4, 52], pushK(f, 724, 0.002), { fov: 44 }); // A2: start 5.5 -> 5.2 (0,3 m barat) — papan diagram kedua B2 (4.7,49.7) menutupi setengah api kompor dari 5.5 (sinar ke api lewat tepi barat papan); dari 5.2 api lolos penuh
+const S4b = (f: number) => dolly([4.3, D0 + 1.7, 47.8], [2.7, D0 + 1.2, 52.0], pushK(f, 757, 0.002), { fov: 48 });
 // shot 5 (the drop): CU stove top -> LOW-ANGLE cluster cut (f 814) -> CU flame (f 824) -> tighter cut as the lump falls (f 884, "jatuh" f 805); punch on "Ternyata" (f 920)
 const S5a = (f: number) => dolly([2.5, D0 + 2.2, 49], [3.2, D0 + 1.4, 52.5], pushK(f, 805, 0.002), { fov: 38 });
 const S5c = (f: number) => dolly([-0.8, D0 + 0.7, 47.2], [2.4, D0 + 1.6, 52.3], pushK(f, 814, 0.002), { fov: 40 });
@@ -162,20 +174,45 @@ const S6b = (f: number) => dolly([4.2, D0 + 1.6, 50.2], [2.2, D0 + 1.35, 51], pu
 // shot 7 (vulkanisasi): yard wide -> SOUTH medium reveal on "vulkanisasi" (f 1153, diagram readable behind the group) -> CU lifted rubber (f 1162) -> WEST medium, group reaction (f 1171)
 const S7a = (f: number) => dolly([0, D0 + 6, 38], [0, D0 + 2, 52], pushK(f, 1062, 0.002), { fov: 44 });
 const S7b = (f: number) => dolly([-0.5, D0 + 2.6, 38.5], [0.2, D0 + 1.7, 51.5], pushK(f, 1153, 0.002, 0.005, 30), { fov: 52 });
-const S7c = (f: number) => dolly([-1.0, D0 + 2.2, 46.8], [-1.5, D0 + 1.95, 50], pushK(f, 1162, 0.0025), { fov: 36 });
-const S7d = (f: number) => dolly([-5.5, D0 + 2.4, 43.5], [-0.9, D0 + 1.8, 51.6], pushK(f, 1171, 0.002), { fov: 46 });
+// A2 S7c: CU karet-terangkat TETAP, tapi look geser barat (-1.5 -> -1.8) + fov 36 -> 48:
+// di v2 Wife setengah terpotong tepi kanan (f1164) — kini Wife UTUH (x~0.71), strip karet
+// (cast.ts: fxRubberLift B2, kartu 0.42 x 0.42) lebar ~23% frame, wajah G ~12% (CU karet, bukan CU wajah).
+const S7c = (f: number) => dolly([-1.0, D0 + 2.4, 46.4], [-1.8, D0 + 1.95, 50.2], pushK(f, 1162, 0.0025), { fov: 48 });
+// A2 S7d: kamera mundur ke barat-daya (-7.0,41.0) fov 52 — Helper pindah ke (2.2,50.6) (§8 #5)
+// membuat trio membentang 4,8 m; dari S7d v2 (-5.5,43.5) Helper jatuh di luar frame kiri.
+const S7d = (f: number) => dolly([-7.0, D0 + 3.0, 41.0], [-0.2, D0 + 1.8, 51.2], pushK(f, 1171, 0.002), { fov: 52 });
 // shot 8 (1844 + koreksi): MS Goodyear + cart wheel FROM THE WEST, looking east (latar: rak/ban/sepeda +
 // rumah timur + menara gereja; S8a lama dari utara berbagi 15 landmark dgn S9, jaccard 0.83 GAGAL;
 // HELP/WIFE di luar frame dari barat — subjek S8 = Goodyear + roda) -> MEDIUM SW on "Tapi ingat" (f 1259):
 // Goodyear + cart + ban Dunlop + roda-X semua terlihat, kamera >=7 m dari ban (koordinasi B)
 const S8a = (f: number) => dolly([-5, D0 + 3, 46.5], [3.5, D0 + 1.5, 48.6], pushK(f, 1173, 0.002), { fov: 44 }); // look geser ke Goodyear: v2 G EDGE-CUT x=0.86
 const S8b = (f: number) => dolly([-4, D0 + 2.2, 39], [3.9, D0 + 1.3, 48.3], pushK(f, 1259, 0.002), { fov: 52 }); // look geser + fov 52: v2 G EDGE-CUT x=0.93; ban tetap <=40%
-// shot 9 (Dunlop 1888): HEAD-ON wide — Goodyear + Dunlop + bike + Dunlop tyre + rack, street + houses behind -> medium 3/4 on "Ban angin" (f 1345)
+// shot 9 (Dunlop 1888): RE-STAGE TOTAL (§8 #2, A2) — S9b v2 GAGAL (kamera tenggara (10,39)
+// menembus gerobak: badan Goodyear tersembunyi, sepeda tak terlihat, ban setengah tertutup;
+// terbukti stills f1381 + f1441). S9b lama DIHAPUS. Kunci baru (semua CUT di kata VO):
+// S9a head-on wide TETAP (f1322 bagus) -> S9b CU tangan MENEKAN ban, DARI SELATAN (f1345 "BAN ANGIN":
+// S9b v1-A2 dari UTARA DIBATALKAN — papan diagram kedua B2 (4.7,49.7, 1.5x0.95 m) berdiri 0,2 m
+// di utara Dunlop (4.6,49.5) dan menutupi Dunlop + ban + roda depan dari kamera utara (proyeksi:
+// sinar kamera->Dunlop lewat (4.59,7.14,49.7) di dalam papan). Dari selatan papan itu jadi BACKDROP
+// di belakang ban (label DUNLOP kini menghadap selatan, B2 #7, terlihat); Dunlop di kiri (x~0.28),
+// ban di tengah-kanan (x~0.66, ~38% frame), roda depan mengintip di barat ban; gerobak keluar frame) ->
+// S9c CU WAJAH Dunlop (f1390 "KEMUDIAN / DARI TANGAN JOHN BOYD DUNLOP": wajah 26% frame) ->
+// S9d CU VULKANISASI (f1445 "DUNLOP / 1888": api + karet meleleh di kompor, dari timur) ->
+// S9e DIAGRAM-AS-WORLD (f1507 "TAPI TANPA KARET GOODYEAR...": papan BELERANG+PANAS+LENTUR
+// sebagai subjek, 90% lebar frame, TANPA tokoh menutupi teks).
 const S9a = (f: number) => dolly([5.0, D0 + 2.6, 39.5], [4.4, D0 + 1.4, 49], pushK(f, 1322, 0.002), { fov: 48 });
-const S9b = (f: number) => dolly([10.0, D0 + 2.6, 39.0], [5.0, D0 + 1.5, 49], pushK(f, 1345, 0.0012), { fov: 44 });
+const S9b = (f: number) => dolly([4.9, D0 + 1.9, 43.8], [5.2, D0 + 1.25, 48.9], pushK(f, 1345, 0.0012), { fov: 52 });
+const S9c = (f: number) => dolly([4.0, D0 + 1.75, 47.0], [4.6, D0 + 1.55, 49.5], pushK(f, 1390, 0.002), { fov: 32 });
+const S9d = (f: number) => dolly([4.9, D0 + 1.5, 50.6], [3.2, D0 + 1.15, 52.5], pushK(f, 1445, 0.002), { fov: 36 });
+const S9e = (f: number) => dolly([0.8, D0 + 1.7, 47.8], [0.8, D0 + 1.45, 53.2], pushK(f, 1507, 0.0015), { fov: 44 });
 // shot 10 (twist): high wide from town toward the grove, gardens/trees + yard -> glide in (f 1660) to a medium on the group of four
 const S10a = (f: number) => dolly([150, D0 + 12, 40], [180, D0 + 1, 70], pushK(f, 1573, 0.0016), { fov: 44 });
 const S10b = (f: number) => dolly([166, D0 + 3.8, 56.5], [179.5, D0 + 1.6, 69.5], pushK(f, 1660, 0.002), { fov: 42 });
+// A2 S10c PAYOFF (f1693 "SEMUANYA"): medium Goodyear + Helper MENGANGKAT BAN PAYOFF DUNIA B2
+// (175.2,71.2) dari BARAT-DAYA — ban di tengah frame (~37% lebar), G di barat ban, Helper di timur
+// ban; f1/f4 keluar frame (cutaway 2 orang). G + Helper pindah ke sisi ban di cut ini (cast.ts,
+// t>=56.44); di S10a/S10b keduanya tetap di posisi v2.
+const S10c = (f: number) => dolly([172.5, D0 + 2.4, 67.0], [175.2, D0 + 1.3, 71.2], pushK(f, 1693, 0.002), { fov: 52 });
 
 const CAMS: Record<number, Key[]> = {
   1: [
@@ -193,7 +230,7 @@ const CAMS: Record<number, Key[]> = {
   ],
   4: [
     { f: 724, s: S4a },
-    { f: 770, dur: 13, s: S4b },
+    { f: 757, cut: true, s: S4b }, // A2: cut on "SEPOTONG" — pouring CU (was: glide f770 stove CU)
   ],
   5: [
     { f: 805, s: S5a },
@@ -217,11 +254,15 @@ const CAMS: Record<number, Key[]> = {
   ],
   9: [
     { f: 1322, s: S9a },
-    { f: 1345, cut: true, s: S9b }, // cut on "Ban angin"
+    { f: 1345, cut: true, s: S9b }, // A2: cut on "BAN ANGIN" — CU tangan menekan ban (dari utara)
+    { f: 1390, cut: true, s: S9c }, // A2: cut on "KEMUDIAN" — CU wajah Dunlop (26% frame)
+    { f: 1445, cut: true, s: S9d }, // A2: cut on "DUNLOP" — CU vulkanisasi (api + karet meleleh)
+    { f: 1507, cut: true, s: S9e }, // A2: cut on "TAPI" — diagram-as-world (tanpa karet Goodyear...)
   ],
   10: [
     { f: 1573, s: S10a },
     { f: 1660, dur: 24, s: S10b }, // glide in to the group of four (no cut)
+    { f: 1693, cut: true, s: S10c }, // A2: cut on "SEMUANYA" — payoff medium: angkat ban
   ],
 };
 
@@ -261,9 +302,10 @@ export const DOF: Dof[] = [
   { f: 380, cInf: 14, focus: eyesAt(-1.5, 50) }, // cold CU: Goodyear + stiff rubber
   { f: 436, cInf: 0 }, // workbench wide
   { f: 548, dur: 25, cInf: 10, focus: eyesAt(-2.3, 51.8) }, // mixing
-  { f: 602, cInf: 14, focus: eyesAt(-1.2, 51.8) }, // family CU on "bangkrut"
+  { f: 602, cInf: 14, focus: eyesAt(-1.45, 51.8) }, // family medium-wide on "bangkrut" (A2: was -1.2)
   { f: 724, cInf: 0 }, // stove wide
-  { f: 770, dur: 13, cInf: 12, focus: () => [3.2, D0 + 1.2, 52.5] }, // stove CU
+  { f: 757, cInf: 12, focus: () => [2.9, D0 + 1.3, 51.9] }, // A2 pouring CU: tuangan
+  { f: 770, dur: 13, cInf: 12, focus: () => [3.2, D0 + 1.2, 52.5] }, // stove CU (kept: same focus area as S4b)
   { f: 805, cInf: 12, focus: () => [3.2, D0 + 1.3, 52.5] }, // drop CU
   { f: 814, cInf: 10, focus: eyesAt(2.2, 51) }, // cluster low angle: Goodyear
   { f: 824, cInf: 12, focus: () => [3.2, D0 + 1.2, 52.5] }, // cluster CU flame
@@ -272,14 +314,18 @@ export const DOF: Dof[] = [
   { f: 984, cInf: 14, focus: () => [2.2, D0 + 1.35, 51] }, // hands ECU: stretched rubber
   { f: 1062, cInf: 0 }, // vulkanisasi wide
   { f: 1153, cInf: 12, focus: eyesAt(-1.5, 50) }, // Goodyear lifts the rubber
-  { f: 1162, cInf: 14, focus: () => [-1.5, D0 + 2.15, 50] }, // cluster CU: lifted rubber
+  { f: 1162, cInf: 14, focus: () => [-1.5, D0 + 2.15, 50] }, // cluster CU: lifted rubber strip (A2/B2: kartu 0.42 di D0+2.15)
   { f: 1171, cInf: 12, focus: eyesAt(-1.5, 50) }, // cluster medium: Goodyear again
   { f: 1173, cInf: 10, focus: eyesAt(3.5, 48.6) }, // Goodyear + cart wheel MS (look S8a)
   { f: 1259, cInf: 12, focus: () => [6.5, D0 + 1.0, 47.5] }, // wheel CU
   { f: 1322, cInf: 10, focus: eyesAt(3.8, 49) }, // Dunlop MS: Goodyear + Dunlop
-  { f: 1345, cInf: 12, focus: () => [5.6, D0 + 1.0, 48.6] }, // Dunlop tyre
+  { f: 1345, cInf: 12, focus: eyesAt(4.6, 49.5) }, // A2 CU tangan menekan ban: Dunlop
+  { f: 1390, cInf: 14, focus: eyesAt(4.6, 49.5) }, // A2 CU wajah Dunlop
+  { f: 1445, cInf: 12, focus: () => [3.2, D0 + 1.2, 52.5] }, // A2 CU vulkanisasi: api + karet meleleh
+  { f: 1507, cInf: 10, focus: () => [0.8, D0 + 1.5, 53.2] }, // A2 diagram-as-world: papan vulkanisasi
   { f: 1573, cInf: 0 }, // twist wide
   { f: 1660, dur: 24, cInf: 10, focus: eyesAt(179.5, 69.5) }, // glide-in medium: group of four
+  { f: 1693, cInf: 12, focus: () => [175.2, D0 + 1.0, 71.2] }, // A2 payoff medium: ban payoff dunia B2
 ];
 export const dofAt = (f: number) => {
   let i = 0; while (i + 1 < DOF.length && f >= DOF[i + 1].f) i++;
@@ -301,5 +347,5 @@ export const FOREGROUND: Fg[] = [
   { a: 0, b: 41, kit: "plant_bush", pos: [174.35, D0, 61.92], s: 1.0 }, // S1a right edge (solve f20 sx .88 sy .82 d 2.5 m)
   { a: 1153, b: 1162, kit: "lantern", pos: [0.59, D0, 42.41], s: 2.8 }, // S7b left edge (solve f1155 sx .10 sy .82 d 4 m; square south edge)
   { a: 1322, b: 1345, kit: "lantern", pos: [5.42, D0, 42.46], s: 2.8 }, // S9a left edge (solve f1325 sx .10 sy .82 d 3 m; east street-lamp row)
-  { a: 1660, b: 1742, kit: "plant_bush", pos: [172.85, D0, 65.37], s: 1.0 }, // S10b right edge (solve f1700 sx .88 sy .82 d 10 m; grove bush)
+  { a: 1660, b: 1693, kit: "plant_bush", pos: [172.85, D0, 65.37], s: 1.0 }, // S10b right edge (solve f1700 sx .88 sy .82 d 10 m; grove bush) — b 1693: S10c (f1693+) pakai kamera lain, semak di belakang lensa
 ];

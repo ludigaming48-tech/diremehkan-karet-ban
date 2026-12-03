@@ -774,15 +774,25 @@ export const fxNote = (p: Pen, kind: number, col = "#1f2a44") => {
   }
 };
 
-/** spark / impact star on a 500 x 500 canvas; t in 0..1 */
-export const fxBurst = (p: Pen, t: number, col = "#fff3b0", rays = 10, r0 = 40, r1 = 230) => {
-  const c = 250, e = 1 - (1 - t) ** 3;
+/** spark / impact star on a 500 x 500 canvas; t in 0..1.
+ *  B2 §8: the old rays were pale triangles with a THICK INK outline (up to 8 px) — at 0.8 m on screen the
+ *  outline swallowed the fill, so every burst (S5 heat, S7 lift, S8 big) read as BLACK SPIKES, and over the
+ *  dark fxRubber blob the S7c lift read as a "bola hitam berduri" (f1164). Now: solid gold rays with NO ink
+ *  outline, a soft radial glow behind them, shorter + fewer rays — a gold sparkle, never a black star. */
+export const fxBurst = (p: Pen, t: number, col = "#ffd23e", rays = 8, r0 = 40, r1 = 190) => {
+  const c = 250, e = 1 - (1 - t) ** 3, g = p.g;
+  // soft gold glow behind the rays (fades as the burst expands)
+  const gr = g.createRadialGradient(c, c, 10, c, c, r1);
+  gr.addColorStop(0, `rgba(255,210,62,${(0.55 * (1 - t)).toFixed(3)})`);
+  gr.addColorStop(0.6, `rgba(255,210,62,${(0.22 * (1 - t)).toFixed(3)})`);
+  gr.addColorStop(1, "rgba(255,210,62,0)");
+  g.fillStyle = gr; g.beginPath(); g.arc(c, c, r1, 0, Math.PI * 2); g.fill();
   for (let i = 0; i < rays; i++) {
     const a = rad((i * 360) / rays + 7 * (i % 2)), ra = r0 + (r1 - r0) * e * (0.75 + 0.25 * (i % 2));
-    p.poly([[c + r0 * 0.5 * Math.cos(a + 0.18), c + r0 * 0.5 * Math.sin(a + 0.18)], [c + ra * Math.cos(a), c + ra * Math.sin(a)],
-      [c + r0 * 0.5 * Math.cos(a - 0.18), c + r0 * 0.5 * Math.sin(a - 0.18)]], col, Math.max(3, 8 * (1 - t)));
+    p.poly([[c + r0 * 0.5 * Math.cos(a + 0.15), c + r0 * 0.5 * Math.sin(a + 0.15)], [c + ra * Math.cos(a), c + ra * Math.sin(a)],
+      [c + r0 * 0.5 * Math.cos(a - 0.15), c + r0 * 0.5 * Math.sin(a - 0.15)]], i % 2 ? col : "#fff3b0", 0);
   }
-  if (t < 0.5) p.ell(c, c, r0 * (1.4 - t), r0 * (1.4 - t), WHITE, 8);
+  if (t < 0.6) p.ell(c, c, r0 * (1.1 - 0.5 * t), r0 * (1.1 - 0.5 * t), "#fff3b0", 0);
 };
 
 /** water splash crown on an 800 x 800 canvas; t in 0..1 */
@@ -986,15 +996,46 @@ export const fxApothecary = (p: Pen) => {
 };
 
 /** ---- Karet-ban icons (Goodyear / vulkanisasi) ---- */
-/** a lump of raw rubber on a 300 x 300 canvas: dark glossy blob with a sticky drip (the "menyebalkan" hook).
- *  Same silhouette family as fxPotato (the Kentang "emas" beat) so the kit stays coherent, but near-black
- *  brown + gloss highlight instead of gold. */
+/** a lump of raw rubber on a 300 x 300 canvas: warm amber-brown glossy blob (the "menyebalkan" hook).
+ *  B2 §8: the old lump was near-black #2e2620 with a 9 px INK outline + a drip strand with a dot — on the
+ *  tall drip card (0.28 x 0.55, S1 f61/f241) it read as a LITTLE BLACK PERSON (round head + body + legs),
+ *  and under the old black burst the S7c lift read as a spiky black ball (f1164). Now: warm amber #7a4a22
+ *  with a dark-BROWN rim (not black ink), a big gloss highlight, amber pits — clearly sticky rubber, never
+ *  a figure. The drip strand is GONE from the base lump (it made the "legs"); the drip has its own
+ *  fxRubberDrip teardrop below. Same silhouette family as fxPotato so the kit stays coherent. */
 export const fxRubber = (p: Pen) => {
-  p.ell(150, 165, 95, 72, "#2e2620", 9);
-  p.ell(120, 140, 14, 9, "#1a140f", 0); p.ell(185, 185, 12, 8, "#1a140f", 0); p.ell(165, 130, 9, 6, "#1a140f", 0);
-  p.ell(118, 132, 16, 10, "#6a5a48", 0); // gloss highlight: wet, sticky surface
-  p.stroke([[205, 225], [212, 262]], 10, "#2e2620"); // sticky drip strand
-  p.dot(214, 272, 9, "#2e2620");
+  p.ell(150, 168, 100, 76, "#3a2410", 0); // warm dark-brown rim (drawn first, slightly larger)
+  p.ell(150, 165, 94, 71, "#7a4a22", 0); // amber-brown rubber body
+  p.ell(150, 148, 78, 50, "#8f5a28", 0); // lighter warm crown
+  p.ell(112, 128, 26, 15, "#f7d9a0", 0); // gloss highlight: wet, sticky surface
+  p.ell(140, 118, 12, 7, "#ffe9b8", 0);
+  p.ell(120, 178, 14, 9, "#4a2c14", 0); p.ell(185, 185, 12, 8, "#4a2c14", 0); p.ell(168, 132, 9, 6, "#4a2c14", 0); // amber pits
+};
+/** a falling rubber droplet on a 300 x 300 canvas: tall teardrop, pointed top + round bulb + gloss streak.
+ *  B2 §8: for the S1 drip card (cast.ts "rubber-drip", 0.28 x 0.55) — a teardrop can never read as a person:
+ *  no head/body split, no legs. A2 wiring: draw: fxRubberDrip on the rubber-drip fx (cast.ts); until then the
+ *  new amber fxRubber already fixes the black-figure read. */
+export const fxRubberDrip = (p: Pen) => {
+  p.poly([[150, 28], [198, 150], [102, 150]], "#3a2410", 0); // rim: tapered top
+  p.ell(150, 185, 66, 76, "#3a2410", 0); // rim: round bulb
+  p.poly([[150, 42], [190, 150], [110, 150]], "#7a4a22", 0); // amber taper
+  p.ell(150, 183, 60, 70, "#7a4a22", 0); // amber bulb
+  p.ell(150, 168, 46, 54, "#8f5a28", 0); // lighter core
+  p.ell(128, 150, 11, 42, "#f7d9a0", 0); // gloss streak down the droplet
+  p.ell(138, 108, 8, 16, "#ffe9b8", 0);
+};
+/** a strip of rubber pulled taut on a 300 x 300 canvas: a gently sagging amber band with a gloss line.
+ *  B2 §8: for the S7c lift CU (cast.ts "rubber-lift", 0.42 x 0.42 at (-1.5, D0+2.15, 50)) — a stretched
+ *  strip reads as rubber being pulled, never a ball. Drawn with ink-free strokes (line ink=false) so no
+ *  black rim eats the amber. A2 wiring: draw: fxRubberLift on the rubber-lift fx (cast.ts); keep the new
+ *  gold fxBurst beside it (small) or drop the burst — either reads now. */
+export const fxRubberLift = (p: Pen) => {
+  const pts: [number, number][] = [[28, 202], [90, 186], [150, 160], [210, 138], [272, 122]];
+  p.line(pts, "#3a2410", 52, false); // dark-brown under-edge
+  p.line(pts, "#7a4a22", 44, false); // amber strip
+  const hi: [number, number][] = [[36, 192], [96, 176], [152, 152], [208, 132], [264, 118]];
+  p.line(hi, "#a06a32", 16, false); // warm top face
+  p.line(hi, "#f7d9a0", 6, false); // gloss line along the pull
 };
 /** sulfur chunks on a 300 x 300 canvas: sharp yellow crystals (belerang — the yellow that changes everything) */
 export const fxSulfur = (p: Pen) => {

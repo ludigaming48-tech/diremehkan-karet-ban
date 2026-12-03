@@ -88,9 +88,13 @@ export const planks = () => ctex("planks", 512, 512, (g, r) => {
 });
 
 export const beam = () => ctex("beam", 256, 256, (g, r) => {
-  g.fillStyle = "#a8743f"; g.fillRect(0, 0, 256, 256);
-  g.strokeStyle = "rgba(85,48,20,.16)"; g.lineWidth = 2.5;
-  for (let i = 0; i < 22; i++) { const y = r() * 256; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(90, y + 5, 170, y - 5, 256, y); g.stroke(); }
+  // B2 §8: grain diperkuat (alpha .16 -> .30, 22 -> 30 garis + 8 garis terang) — beam() lama terlalu
+  // pucat sehingga kayu M.wood nyaris datar; M.wood TERVERIFIKASI memakai beam() (tekstur kayu), BUKAN stoneHD.
+  g.fillStyle = "#b07a42"; g.fillRect(0, 0, 256, 256);
+  g.strokeStyle = "rgba(85,48,20,.3)"; g.lineWidth = 2.5;
+  for (let i = 0; i < 30; i++) { const y = r() * 256; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(90, y + 5, 170, y - 5, 256, y); g.stroke(); }
+  g.strokeStyle = "rgba(255,225,180,.28)"; g.lineWidth = 2;
+  for (let i = 0; i < 8; i++) { const y = r() * 256; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(90, y - 4, 170, y + 4, 256, y); g.stroke(); }
 });
 
 export const water = () => ctex("water", 512, 512, (g, r) => {
@@ -339,6 +343,40 @@ export const beamHD = () => ctex("beamHD", 1024, 512, (g, r) => {
   }
 });
 
+/** Workbench / crate planks: ONE warm honey plank per tile (1024 x 256 = 1 m x 0.25 m), built for the
+ *  shade branch of the two-tone shader — the old planksHD collapsed to flat mauve-grey in shade (S3a f451:
+ *  ~35% of frame, S3c f601: ~50%) because its albedo range was narrow (+-5%) and its grain faint, so the
+ *  day shade tint (0.30, 0.29, 0.36) washed it into one mauve field. This one keeps a WIDE value range
+ *  (honey #d9a05e .. dark #6b3a14, grain alpha 0.35-0.5, dark seam edges) so shaded planks still read as
+ *  wood, not a flat field. Grain runs the full width (wrapX: seamless in x); tone drift is vertical bands
+ *  (y-uniform) so any v-slice — crate faces (v 0..0.35), plank tops (v 0..0.15) — still reads as wood.
+ *  Use with rep() clones at v-offsets 0 / 0.33 / 0.66 for per-plank variation. */
+export const benchHD = () => ctex("benchHD", 1024, 256, (g, r) => {
+  const W = 1024, H = 256;
+  g.fillStyle = "#c98f4e"; g.fillRect(0, 0, W, H);
+  // broad tone drift: vertical bands (y-uniform) so every v-slice has light + dark wood
+  for (let k = 0; k < 7; k++) {
+    const x = U(r, 0, W), rad = U(r, 90, 220), light = r() > 0.5;
+    wrapX(W, x - rad * 2, rad * 4, (xx) => blotch(g, xx + rad * 2, H / 2, rad, 2, light ? "232,178,110" : "140,90,40", light ? 0.22 : 0.2));
+  }
+  for (let k = 0; k < 22; k++) { // long dark grain, clearly visible — never as dark as a seam
+    const light = r() < 0.22;
+    grain(g, r, W, U(r, 0, W), U(r, 10, H - 10), U(r, 500, 1100), U(r, 2, 7), U(r, 2, 3.5),
+      light ? "rgba(255,228,180,0.3)" : "rgba(96,50,16,0.42)");
+  }
+  for (let k = 0; k < 5; k++) // a few longer figure lines (darker, still thinner than a seam)
+    grain(g, r, W, U(r, 0, W), U(r, 20, H - 20), U(r, 800, 1100), U(r, 3, 8), 3, "rgba(70,32,10,0.5)");
+  // saw marks: short diagonal ticks, sparse
+  g.strokeStyle = "rgba(90,50,18,0.28)"; g.lineWidth = 2;
+  for (let k = 0; k < 12; k++) {
+    const x = U(r, 0, W), y = U(r, 20, H - 20);
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + 14, y + 8); g.stroke();
+  }
+  // plank long edges: dark seam line top + bottom (reads even in the shade branch)
+  g.fillStyle = "rgba(58,26,8,0.85)"; g.fillRect(0, 0, W, 5); g.fillRect(0, H - 5, W, 5);
+  g.fillStyle = "rgba(255,232,195,0.4)"; g.fillRect(0, 5, W, 3);
+});
+
 /** Ashlar courses, 1024 px per tile: with boxGeo tile 2 (towers) courses are 0.25 m at 512 texels/m; with the 4 m
  *  quad tile (quay walls) 0.5 m blocks. Ref: blocks #c2b2a5 / #cdbdb0 (C* 5-12), mortar dL* -14..-20 and only
  *  2.8-3.6 px wide at 1080p (ours #503f26, 5.4 px, yellow C* 18), top bevel +5 L*, bottom -3 L*, 2-4 px speckles,
@@ -499,15 +537,19 @@ export const roofHD = (col: string, slate = false) => ctex("roofHD" + col, 1024,
 export const grassHD = () => ctex("grassHD", 1024, 1024, (g, r) => {
   const S = 1024;
   g.fillStyle = "#8a9455"; g.fillRect(0, 0, S, S);
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < 24; i++) {
     const x = U(r, 0, S), y = U(r, 0, S), rad = U(r, 120, 320), light = r() > 0.5;
-    wrap2(S, S, x, y, rad * 1.4, (xx, yy) => blotch(g, xx, yy, rad, 1.4, light ? "157,151,110" : "111,124,74", 0.35));
+    wrap2(S, S, x, y, rad * 1.4, (xx, yy) => blotch(g, xx, yy, rad, 1.4, light ? "157,151,110" : "111,124,74", 0.42));
+  }
+  for (let i = 0; i < 6; i++) { // B3: bare-earth patches — the field is not one green (warm/cool per patch)
+    const x = U(r, 0, S), y = U(r, 0, S), rad = U(r, 60, 140);
+    wrap2(S, S, x, y, rad * 1.4, (xx, yy) => blotch(g, xx, yy, rad, 1.4, pick(r, ["138,106,74", "122,98,66", "150,120,84"]), 0.28));
   }
   g.lineWidth = 2; g.lineCap = "round"; g.lineJoin = "round";
-  for (let i = 0; i < 1400; i++) { // tufts ~90 per m2
+  for (let i = 0; i < 2600; i++) { // tufts ~90 per m2 — B3: 1400 -> 2600, stronger alpha
     const x = U(r, 0, S), y = U(r, 0, S), h = U(r, 7, 16), lean = U(r, -3, 3), light = r() < 0.4;
     wrap2(S, S, x, y, 20, (xx, yy) => {
-      g.strokeStyle = light ? "rgba(168,172,112,0.35)" : "rgba(90,105,55,0.45)";
+      g.strokeStyle = light ? "rgba(168,172,112,0.45)" : "rgba(90,105,55,0.55)";
       g.beginPath(); g.moveTo(xx - 3 + lean, yy - h); g.lineTo(xx, yy); g.lineTo(xx + 3 + lean, yy - h * 0.8); g.stroke();
     });
   }
@@ -535,7 +577,7 @@ export const furrowHD = () => ctex("furrowHD", 1024, 1024, (g, r) => {
     // kept low-contrast on purpose: under golden light the two-tone shade turns deep grooves blue-violet,
     // and a hard ridge/groove profile read as blue candy stripes (frame 100 v2)
     gr.addColorStop(0, "rgba(59,45,39,0.55)"); gr.addColorStop(0.28, "rgba(107,74,47,0.4)");
-    gr.addColorStop(0.5, "rgba(187,147,95,0.55)"); gr.addColorStop(0.72, "rgba(107,74,47,0.4)");
+    gr.addColorStop(0.5, "rgba(187,147,95,0.62)"); gr.addColorStop(0.72, "rgba(107,74,47,0.4)");
     gr.addColorStop(1, "rgba(59,45,39,0.55)");
     g.fillStyle = gr;
     for (const ox of [-S, 0, S]) g.fillRect(cx - P / 2 + ox, 0, P, S);
@@ -545,9 +587,10 @@ export const furrowHD = () => ctex("furrowHD", 1024, 1024, (g, r) => {
     const x = U(r, 0, S), y = U(r, 0, S), rad = U(r, 90, 220), light = r() > 0.45;
     wrap2(S, S, x, y, rad * 1.4, (xx, yy) => blotch(g, xx, yy, rad, 1.4, light ? "187,147,95" : "59,45,39", light ? 0.22 : 0.28));
   }
-  // clods: angular lumps sitting on the ridges, warm tan / dark umber, with a faint lit top edge
-  for (let i = 0; i < 340; i++) {
-    const x = U(r, 0, S), y = U(r, 0, S), rx = U(r, 4, 14), ry = rx * U(r, 0.5, 0.8);
+  // B3: clods 340 -> 650, bigger (rx to 18) — clods carry the Sobel edges, not deeper grooves
+  // (deep dark grooves go blue-violet in the day shade branch; mid-tone clods stay warm).
+  for (let i = 0; i < 650; i++) {
+    const x = U(r, 0, S), y = U(r, 0, S), rx = U(r, 5, 18), ry = rx * U(r, 0.5, 0.8);
     const col = pick(r, ["#8a5f3c", "#6b4a2f", "#3b2d27", "#bb935f", "#a87b4e", "#77573a"]);
     wrap2(S, S, x, y, rx + 4, (xx, yy) => {
       g.fillStyle = col; g.beginPath(); g.ellipse(xx, yy, rx, ry, U(r, -0.4, 0.4), 0, TAU); g.fill();
@@ -558,7 +601,12 @@ export const furrowHD = () => ctex("furrowHD", 1024, 1024, (g, r) => {
     g.fillStyle = pick(r, ["rgba(59,45,39,0.35)", "rgba(220,190,150,0.32)", "rgba(140,105,70,0.35)"]);
     g.beginPath(); g.arc(U(r, 0, S), U(r, 0, S), U(r, 0.8, 2.2), 0, TAU); g.fill();
   }
-  for (let i = 0; i < 26; i++) { // straw flecks
+  for (let i = 0; i < 120; i++) { // B3: small pale stones in the soil (light dots = edge pops)
+    const x = U(r, 0, S), y = U(r, 0, S);
+    g.fillStyle = pick(r, ["rgba(210,195,170,0.75)", "rgba(150,135,110,0.7)", "rgba(230,215,190,0.7)"]);
+    g.beginPath(); g.arc(x, y, U(r, 1.5, 3.5), 0, TAU); g.fill();
+  }
+  for (let i = 0; i < 44; i++) { // straw flecks
     const x = U(r, 0, S), y = U(r, 0, S), a = U(r, 0, Math.PI);
     g.strokeStyle = "rgba(201,176,120,0.7)"; g.lineWidth = 1.6;
     g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * U(r, 6, 14), y + Math.sin(a) * U(r, 6, 14)); g.stroke();
@@ -571,14 +619,14 @@ export const furrowHD = () => ctex("furrowHD", 1024, 1024, (g, r) => {
 export const hillHD = () => ctex("hillHD", 1024, 1024, (g, r) => {
   const S = 1024;
   g.fillStyle = "#c3cba6"; g.fillRect(0, 0, S, S);
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 48; i++) { // B3: 26 -> 48 blotches, stronger (alpha to 0.55) + warm field-patch tans
     const x = U(r, 0, S), y = U(r, 0, S), rad = U(r, 90, 260);
-    const col = pick(r, ["138,149,85", "111,124,74", "157,151,110", "168,176,120", "122,138,80", "90,105,55"]);
-    wrap2(S, S, x, y, rad * 1.4, (xx, yy) => blotch(g, xx, yy, rad, 1.4, col, U(r, 0.24, 0.4)));
+    const col = pick(r, ["138,149,85", "111,124,74", "157,151,110", "168,176,120", "122,138,80", "90,105,55", "181,154,94", "168,136,63"]);
+    wrap2(S, S, x, y, rad * 1.4, (xx, yy) => blotch(g, xx, yy, rad, 1.4, col, U(r, 0.3, 0.55)));
   }
-  for (let i = 0; i < 10; i++) { // faint field-stripes on the far slopes, like the photo's patchwork
+  for (let i = 0; i < 16; i++) { // faint field-stripes on the far slopes, like the photo's patchwork
     const y = U(r, 0, S), h = U(r, 18, 46);
-    g.fillStyle = pick(r, ["rgba(111,124,74,0.16)", "rgba(157,151,110,0.16)", "rgba(140,120,80,0.14)"]);
+    g.fillStyle = pick(r, ["rgba(111,124,74,0.22)", "rgba(157,151,110,0.22)", "rgba(140,120,80,0.2)"]);
     g.fillRect(0, y, S, h);
   }
 });
@@ -731,12 +779,12 @@ export const CLOUD_GOLD = { lit: "#ffd2a8", mid: "#f2a08f", shade: "#a98fc4" };
 export const cloudHD = (seed: number, pal = CLOUD_DAY) => ctex(`cloudHD_${pal.lit}_${seed}`, 1024, 512, (g) => {
   const r = rng(seed * 7919 + 17); // own seed: ctex keys of equal length would otherwise share shapes
   const W = 1024, H = 512, base = 400;
-  const n = 8 + Math.floor(r() * 4), lobes: { x: number; y: number; r: number }[] = [];
+  const n = 12 + Math.floor(r() * 5), lobes: { x: number; y: number; r: number }[] = []; // B3: 8-11 -> 12-16 lobes
   for (let i = 0; i < n; i++) { // main row, biggest in the middle
     const t = (i + 0.5) / n, rad = (60 + 110 * Math.sin(Math.PI * t) ** 0.8) * U(r, 0.75, 1.15);
     lobes.push({ x: 150 + t * 724 + U(r, -30, 30), y: base - rad * U(r, 0.35, 0.65), r: rad });
   }
-  for (let i = 0; i < Math.floor(n * 0.6); i++) { // crown
+  for (let i = 0; i < Math.floor(n * 0.8); i++) { // crown — B3: 0.6n -> 0.8n
     const t = U(r, 0.25, 0.75), rad = U(r, 60, 110);
     lobes.push({ x: 150 + t * 724, y: base - 150 - rad * U(r, 0.3, 0.7), r: rad });
   }
@@ -748,11 +796,59 @@ export const cloudHD = (seed: number, pal = CLOUD_DAY) => ctex(`cloudHD_${pal.li
   layer(0, 0, 1.0, pal.shade, 6);         // silhouette in the underside tone
   layer(-0.04, -0.12, 0.9, pal.mid, 8);   // mid band
   layer(-0.1, -0.26, 0.72, pal.lit, 10);  // sunlit crown, offset up-left
+  layer(-0.14, -0.34, 0.5, pal.lit, 4);   // B3: bright cores — crisp internal edges, cloud reads graded not flat
   g.globalCompositeOperation = "destination-in"; // flat, soft bottom
   const m = g.createLinearGradient(0, base - 18, 0, base + 6);
   m.addColorStop(0, "rgba(0,0,0,1)"); m.addColorStop(1, "rgba(0,0,0,0)");
   g.fillStyle = m; g.fillRect(0, 0, W, H);
   g.globalCompositeOperation = "source-over";
+});
+
+/** B3 — varied canopy paint for the hero grove trees (world.ts variedTree): same vertical-gradient +
+ *  arc-dab language as build.ts leafTex (style-consistent), but STRONGER dabs (70 arcs, alpha 0.3) and
+ *  three distinct hues so no two hero canopies match: 0 deep olive, 1 yellow-green, 2 warm gold-olive
+ *  (warm/cool variation per surface, not one global saturation). 256x128 = equal px/m on a unit sphere. */
+export const leafVarHD = (v: number) => {
+  const P = [
+    { base: "#556f3a", top: "#6b8148", bot: "#42582c" },
+    { base: "#7d9155", top: "#93a866", bot: "#66763f" },
+    { base: "#8a8a46", top: "#a39a58", bot: "#6e6e33" },
+  ][v % 3];
+  return ctex("leafVarHD" + v, 256, 128, (g, r) => {
+    const base = new THREE.Color(P.base), top = new THREE.Color(P.top), bot = new THREE.Color(P.bot);
+    const gr = g.createLinearGradient(0, 0, 0, 128);
+    gr.addColorStop(0, "#" + top.getHexString()); gr.addColorStop(0.42, "#" + base.getHexString()); gr.addColorStop(1, "#" + bot.getHexString());
+    g.fillStyle = gr; g.fillRect(0, 0, 256, 128);
+    for (let k = 0; k < 70; k++) {
+      const x = r() * 256, y = 10 + r() * 108, rad = 5 + r() * 9, light = y < 64 ? r() < 0.7 : r() < 0.25;
+      for (const ox of [-256, 0, 256]) {
+        g.strokeStyle = light ? "rgba(225,255,170,0.3)" : "rgba(20,70,30,0.3)"; g.lineWidth = 2.5; g.lineCap = "round";
+        g.beginPath(); g.arc(x + ox, y + rad * 0.6, rad, Math.PI * 1.15, Math.PI * 1.85); g.stroke();
+      }
+    }
+    for (let k = 0; k < 14; k++) { // darker leaf-cluster knots (canopy reads clumped, not one smooth ball)
+      const x = r() * 256, y = 20 + r() * 90, rad = 6 + r() * 10;
+      g.fillStyle = "rgba(30,60,25,0.22)";
+      g.beginPath(); g.arc(x, y, rad, 0, TAU); g.fill();
+    }
+  });
+};
+
+/** B3 — haystack straw: golden vertical strokes (cone v-axis = height, so strokes run apex-to-base),
+ *  3 straw tones + a few dark flecks. Plain-colour hay reads as a flat yellow blob (the defect). */
+export const strawHD = () => ctex("strawHD", 256, 256, (g, r) => {
+  g.fillStyle = "#d9b45e"; g.fillRect(0, 0, 256, 256);
+  g.lineCap = "round";
+  for (let i = 0; i < 170; i++) {
+    const x = r() * 256, y = r() * 256, len = 20 + r() * 60;
+    g.strokeStyle = pick(r, ["rgba(185,143,58,0.55)", "rgba(232,204,125,0.55)", "rgba(168,127,46,0.5)", "rgba(240,220,150,0.4)"]);
+    g.lineWidth = 1.5 + r() * 2;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 8, y + len); g.stroke();
+  }
+  for (let i = 0; i < 26; i++) { // dark flecks / shadowed straw
+    g.fillStyle = "rgba(120,85,30,0.3)";
+    g.beginPath(); g.ellipse(r() * 256, r() * 256, 3 + r() * 6, 2 + r() * 4, r() * 3, 0, TAU); g.fill();
+  }
 });
 
 /** Chain strand: 4 faces side by side (Strand uv: u = k / 4 around the tube), 1024 px = 2 m along (512 texels/m).

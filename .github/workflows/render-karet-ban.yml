@@ -31,7 +31,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "test = 30 frame pertama saja (validasi pipeline); stills = 11 frame gate v2 (cek visual sebelum full); full = 10 rentang paralel, 1742 frame"
+        description: "test = 30 frame pertama saja (validasi pipeline); stills = 19 frame gate v2 §8 (cek visual sebelum full); full = 10 rentang paralel, 1742 frame"
         required: true
         default: test
         type: choice
@@ -79,12 +79,16 @@ jobs:
           path: out/demo/frames-karet-ban-test
           retention-days: 5
 
-  # ---- Mode stills (v2 visual gate): 11 frame gate tersebar di semua shot, 3 frame tiap titik ----
+  # ---- Mode stills (v2 §8 visual gate): 19 frame gate tersebar di semua shot, 3 frame tiap titik ----
   #   hook f60 (shot 1) | 1839 f240 (shot 1) | jalanan f450 (shot 3) | bangkrut f600 (shot 3) |
-  #   drop f814 (shot 5, klaster cepat cut-2 low angle) | reveal f1155 (shot 7) |
-  #   reveal f1163 (shot 7, klaster cepat cut-2 CU karet terangkat) |
-  #   twist f1320/1380/1440 (shot 9) | akhir f1700 (shot 10)
-  #   Satu artifact gabungan `karet-ban-stills` (11 subdir), retention 5 hari. Dipakai untuk
+  #   family f650 (shot 3c, A2: Kid utuh tepi kiri) | stove f750 (shot 4a, A2: api lolos papan B2) |
+  #   pour f780 (shot 4b, A2: pouring CU) | drop f814 (shot 5, klaster cepat cut-2 low angle) |
+  #   reveal f1155 (shot 7) | reveal f1163 (shot 7, klaster cepat cut-2 CU karet terangkat) |
+  #   twist f1320/1380/1440 (shot 9, v2) | press f1360 (shot 9b, A2: CU tangan tekan ban) |
+  #   face f1390 (shot 9c, A2: CU wajah Dunlop 27,4%) | vulcan f1470 (shot 9d, A2: CU vulkanisasi) |
+  #   diagram f1540 (shot 9e, A2: diagram-as-world) | s10b f1685 (shot 10b, A2: f1 tepi kanan) |
+  #   akhir f1700 (shot 10c, A2: payoff ban dunia B2)
+  #   Satu artifact gabungan `karet-ban-stills` (19 subdir), retention 5 hari. Dipakai untuk
   #   memeriksa palet/densitas/tekstur/kedalaman SEBELUM full run 1742 frame.
   stills:
     if: inputs.mode == 'stills'
@@ -102,6 +106,12 @@ jobs:
             range: "450-452"
           - name: "bangkrut600"
             range: "600-602"
+          - name: "family650"
+            range: "650-652"
+          - name: "stove750"
+            range: "750-752"
+          - name: "pour780"
+            range: "780-782"
           - name: "drop814"
             range: "814-816"
           - name: "reveal1155"
@@ -114,6 +124,16 @@ jobs:
             range: "1380-1382"
           - name: "twist1440"
             range: "1440-1442"
+          - name: "press1360"
+            range: "1360-1362"
+          - name: "face1390"
+            range: "1390-1392"
+          - name: "vulcan1470"
+            range: "1470-1472"
+          - name: "diagram1540"
+            range: "1540-1542"
+          - name: "s10b1685"
+            range: "1685-1687"
           - name: "ending1700"
             range: "1700-1702"
     steps:
