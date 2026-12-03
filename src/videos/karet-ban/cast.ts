@@ -348,8 +348,12 @@ export const stage = (id: number, t: number, b: BridgeState, cam: CamInfo): Stag
     // bunting di atas jalan (f1320 area 12,1%), peti selatan (22,3%), tong selatan (6,0%),
     // tong timur jauh (1,3%). Total area jenuh f1320 ~41,7% (R6: sat 0,178 / colorful 35,5).
     out.fx.push({ key: "r7b-bunting", cw: 1100, ch: 264, draw: (p) => fxBunting(p, 264), x: 2.0, y: D0 + 3.2, z: 49.0, w: 5.0, h: 1.2 }); // R7b2: h 0.9->1.2
-    out.fx.push({ key: "r7b-crates-s", cw: 400, ch: 400, draw: fxCrates, x: 0.5, y: D0 + 0.7, z: 46.5, w: 1.4, h: 1.4 });
-    out.fx.push({ key: "r7b-barrels-s", cw: 360, ch: 300, draw: fxBarrels, x: 2.0, y: D0 + 0.5, z: 47.5, w: 1.4, h: 1.2 }); // R7b2: x 2.2->2.0 (rect layar ke timur, hindari rect Dunlop/G S9b), 1.2x1.0->1.4x1.2
+    // R8-3: peti stage-8 1.4->0.9 (solver R8: f1320-1322 area 22.3%->9.2%, sepeda-cover 44%->3%,
+    // wheel/board/G 0%; stage-9 :386 TIDAK diubah — solver: OUT di S9a/S9b, area 0%).
+    out.fx.push({ key: "r7b-crates-s", cw: 400, ch: 400, draw: fxCrates, x: 0.5, y: D0 + 0.7, z: 46.5, w: 0.9, h: 0.9 });
+    // R8-7: tong 1.4x1.2->1.12x0.96 (-20%, KEDUA stage; solver R8: S9b union P2c+P5 10.9%->8.3%,
+    // S8b 8.9%->5.7%, tanpa cover subjek. Geser utara DITOLAK solver: z 48.5 menutup G 30-36% di S8b.)
+    out.fx.push({ key: "r7b-barrels-s", cw: 360, ch: 300, draw: fxBarrels, x: 2.0, y: D0 + 0.5, z: 47.5, w: 1.12, h: 0.96 });
     out.fx.push({ key: "r7b-barrels-e", cw: 360, ch: 300, draw: fxBarrels, x: 6.9, y: D0 + 0.5, z: 53.2, w: 1.2, h: 1.0 });
   } else if (id === 9) { // DUNLOP 1888: the pneumatic tire arrives decades later ("Ban angin" t 44.84); Goodyear softens at the "tapi" pivot (t 50.24)
     // A4 R5: S9b (t 44.83-46.33 = f1345-f1389) — Goodyear PINDAH ke sisi barat ban (4.1,48.3)
@@ -384,7 +388,8 @@ export const stage = (id: number, t: number, b: BridgeState, cam: CamInfo): Stag
     out.fx.push({ key: "r7b-bunting-top", cw: 1100, ch: 352, draw: (p) => fxBunting(p, 352), x: 0.8, y: D0 + 3.2, z: 52.5, w: 5.0, h: 1.6 });
     if (t < 46.33) {
       out.fx.push({ key: "r7b-crates-s", cw: 400, ch: 400, draw: fxCrates, x: 0.5, y: D0 + 0.7, z: 46.5, w: 1.4, h: 1.4 });
-      out.fx.push({ key: "r7b-barrels-s", cw: 360, ch: 300, draw: fxBarrels, x: 2.0, y: D0 + 0.5, z: 47.5, w: 1.4, h: 1.2 }); // R7b2: x 2.2->2.0 (rect layar ke timur, hindari rect Dunlop/G S9b), 1.2x1.0->1.4x1.2
+      // R8-7: tong 1.4x1.2->1.12x0.96 (-20%, KEDUA stage; stage-9 :386 peti TIDAK diubah — solver: OUT di S9a/S9b).
+      out.fx.push({ key: "r7b-barrels-s", cw: 360, ch: 300, draw: fxBarrels, x: 2.0, y: D0 + 0.5, z: 47.5, w: 1.12, h: 0.96 });
     }
     out.fx.push({ key: "r7b-barrels-e", cw: 360, ch: 300, draw: fxBarrels, x: 6.9, y: D0 + 0.5, z: 53.2, w: 1.2, h: 1.0 });
     out.fx.push({ key: "r7b-crate-w", cw: 400, ch: 400, draw: fxCrates, x: 3.0, y: D0 + 0.45, z: 50.6, w: 0.9, h: 0.9 });
@@ -439,6 +444,27 @@ export const stage = (id: number, t: number, b: BridgeState, cam: CamInfo): Stag
     // (tegak lurus sightline) supaya G UTUH di S10b; f1 tetap di tepi kanan frame (sx~0.88).
     stand(cam, t, out, { i: 30, o: townsfolk(1), okey: "f1" }, 175.5, 69, "smile"); // v2: 175 -> 176.5 (rapat, S10b) -> A2: 175.5,69 (G tak tertutup)
     stand(cam, t, out, { i: 31, o: townsfolk(4), okey: "f4" }, 182.5, 68.5, "smile"); // v2: 184 -> 182.5 (rapat, S10b)
+    // R8-2b: KERUMUNAN ending (L 13:43 — ending kurang detail + kurang jreng; colorful 44,6 vs
+    // ref 93,0). 3 townsfolk warna-warni di mid-field, antara ban (175.2,71.2) dan pagar (z 74.2),
+    // menghadap selatan (ban + kamera), wajah terlihat. POSISI DIKOREKSI dari zona tugas:
+    // zona tugas x 179-185 / z 72.5-73.5 TERBUKTI OUT dari S10c (solver R8: sx<0,1 di f1701 —
+    // di S10c +x = ke KIRI layar). Posisi final (solver R8, f1701): c1 (179,73.4) tepi kiri
+    // sx[0.05,0.22] terlihat ~2,5%; c2 (177,73.5) tengah sx[0.39,0.57] terlihat ~5,1% (hampir
+    // utuh, hanya kaki di balik ban); c3 (176,73) kanan sx[0.51,0.72] terlihat ~4,6% (32% di
+    // balik G — mengintip dari balik bahu Goodyear). TOTAL terlihat ~12,3% frame. Ban/G/Helper
+    // TIDAK tertutup (crowd LEBIH JAUH: d 6,8-8,8 m vs ban 5,8 m — depth test dimenangkan subjek).
+    // S10b: c1 tumpang f1 20-38% secara rect TAPI crowd lebih jauh (d 20-40 m vs f1 15-34 m) jadi
+    // f1 tetap menang depth; c2/c3 OUT kanan di f1685 (paralaks glide S10b — wajar). S10a: ketiganya
+    // kecil di latar (face ~1%). S1 TIDAK berubah (crowd hanya di stage 10).
+    // Varian: c1 = townsfolk(1) merah/pink (f1 pakai v1 yang sama TAPI f1 OUT dari frame S10c —
+    // tidak duplikat terlihat di f1701; di S10b rhyme dengan f1, diterima); c2 = townsfolk(0)
+    // biru + tophat (hue paling kontras vs cokelat/hijau frame); c3 = townsfolk(3) oranye + gaun emas.
+    // KOORDINASI W8A: crowd menempati x 176-177, z 73-73,5 + x 179, z 73,4 (lebar ~0,8 m tiap orang)
+    // — bunga W8A JANGAN di x 175,5-177,5, z 72,8-74 (di dalam badan crowd); pita bunga yang
+    // solver-buktikan terlihat + tak teroklusi di S10c ada di x ~178-182, z 74-77 (sx 0,2-0,45).
+    stand(cam, t, out, { i: 32, o: townsfolk(1), okey: "c1" }, 179.0, 73.4, "smile");
+    stand(cam, t, out, { i: 33, o: townsfolk(0), okey: "c2" }, 177.0, 73.5, "grin");
+    stand(cam, t, out, { i: 34, o: townsfolk(3), okey: "c3" }, 176.0, 73.0, "smile");
   }
   return out;
 };

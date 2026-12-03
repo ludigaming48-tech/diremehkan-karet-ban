@@ -279,6 +279,14 @@ export class World {
       // which is why the old near ring barely showed). Widths 100-150 m so they read as layered cumulus,
       // not one flat blue field + 1 white blob. Street cameras looking north see the same layering.
       [0.45, 680, 150, 150], [0.75, 720, 200, 120], [1.1, 650, 170, 100], [1.45, 700, 140, 130],
+      // R8-2 (W8A, L 3 Des 13:43 "kurang jreng"): 2 LOW clouds over the ending field —
+      // the 18 existing clouds sit 120-235 m up (12-19 deg elevation) = ABOVE the S10c
+      // frame top (the camera looks ~20 deg down, frame top ~+6 deg), which is why
+      // f1701's sky is empty blue. These two at 33-40 m height over the grove read as
+      // white cumulus IN the S10c sky band (probe: C1 sx 0.54-0.95, C2 sx 0.16-0.48,
+      // sy 0-0.12) and peek through the trees in S1/S10a/S10b. Width 100 (not 120):
+      // C2 at 120 spanned sx 0.50-0.88 in S10b, too dominant.
+      [0.855, 605, 40, 100], [0.722, 721, 33, 100],
     ];
     for (let i = 0; i < CLOUDS.length; i++) {
       const [a, d, y, w] = CLOUDS[i];
@@ -582,11 +590,16 @@ export class World {
     // sesungguhnya = tumpukan gumpalan: 3 lobus gepeng tumpang-tindih + 2 bongkah
     // sobek di sisi, tanpa satu pun kubah halus, tanpa batang. Posisi + ukuran
     // SAMA dengan lump() yang diganti (landmark proj-a "rubber-grove" tetap).
+    // R8-4 (W8A): the R7d-b rework changed the WRONG object — the f61/f241 mushroom
+    // is the WOODPILE's west end + fence post 182.25, not this lump (probe
+    // solve-r8a.mjs). This lump is flattened anyway (top D0+0.34 -> D0+0.22, lobes
+    // widened +-0.55 -> +-0.85, +2 low side lobes) so it can never read cap+stem.
     const groveLump = (x: number, z: number, r: number) => {
       const g = new THREE.Group();
       const lobes: [number, number, number, number, number][] = [
-        [0, 0, 0, 1.0, 0.5], [0.55, 0.1, 0.28, 0.66, 0.42], [-0.52, 0.06, -0.3, 0.58, 0.4],
-        [0.28, 0.16, -0.42, 0.34, 0.3], [-0.3, 0.14, 0.45, 0.3, 0.28],
+        [0, 0, 0, 1.0, 0.32], [0.85, 0.05, 0.2, 0.55, 0.24], [-0.82, 0.04, -0.25, 0.52, 0.22],
+        [0.35, 0.08, -0.35, 0.3, 0.18], [-0.35, 0.07, 0.38, 0.28, 0.16],
+        [1.15, 0.02, 0.05, 0.3, 0.14], [-1.12, 0.02, -0.05, 0.28, 0.13],
       ];
       for (const [ox, oy, oz, lr, sy] of lobes) {
         const m = new THREE.Mesh(new THREE.SphereGeometry(r * lr, 14, 10), Mrubber);
@@ -730,6 +743,20 @@ export class World {
         const band = new THREE.Mesh(new THREE.TorusGeometry(br, 0.02, 6, 18), M.iron);
         band.rotation.x = Math.PI / 2; band.position.set(0, by, 0); o.add(band);
       }
+      // R8-6 (W8A): the 2 thin bands were sub-pixel at 4 m (f1156: flat pale-lavender
+      // pillar, ~8% wide, full height). 4 vertical dark ribs (visible lines down the
+      // shaft) + one WIDE ochre collar + a warm lit lamp head (amber, unlit material
+      // so it always glows) break the flat shaft. Children of the clone, same pattern.
+      for (const ra of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+        const rib = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.85, 0.028), M.iron);
+        rib.position.set(Math.sin(ra) * 0.13, 0.85, Math.cos(ra) * 0.13); o.add(rib);
+      }
+      const collar = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.032, 6, 18),
+        lam("lanternCollar", () => ({ color: "#b4551e" })));
+      collar.rotation.x = Math.PI / 2; collar.position.set(0, 0.7, 0); o.add(collar);
+      const glow = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8),
+        new THREE.MeshBasicMaterial({ color: "#ffd27a" }));
+      glow.position.set(0, 1.45, 0); o.add(glow);
       const finial = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), Mbrass);
       finial.position.set(0, 1.6, 0); o.add(finial);
       const base = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.025, 6, 18), M.iron);
@@ -1012,6 +1039,91 @@ export class World {
     // on a character, never taller than 0.6 m within 2 m of one) + trees/bushes ON the north hill's south
     // face (hill [140, 380, sx 240, sy 64, sz 140] in build.ts; hillY() repeats its sphere formula so each
     // tree sits on the slope, not floating or buried). The street centre (x -4..4, z 44-48) is untouched.
+    // ---- R8-2/R8-6 helpers (W8A): warm autumn tree, sunflower, flower bed, picnic
+    // blanket, bright sand. All placements probe-verified against v2-work/proj-a.mjs
+    // camera math before editing (see v2-work/PROGRES-R8A.md for screen positions).
+    const warmMats = ["#c65a1e", "#d2691e", "#b83a1e", "#e08a2e"].map((c, i) =>
+      lam("warmLeaf" + i, () => ({ color: c })));
+    // warmTree: autumn tree with orange/red/gold lobes (leafVarHD is greens only).
+    // hC = canopy-centre height above y; trunk 0.6*hC, 7 lobes at 0.88-1.12*hC.
+    const warmTree = (x: number, z: number, hC: number, seed: number, y = D0) => {
+      const g = new THREE.Group();
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.15, hC * 0.6, 8), barkMatB3);
+      trunk.position.y = hC * 0.3; trunk.castShadow = true; g.add(trunk);
+      for (let k = 0; k < 7; k++) {
+        const a = dj(seed * 7 + k * 3) * Math.PI * 2;
+        const off = (0.5 + dj(seed * 3 + k * 11) * 0.45) * (hC / 4);
+        const rr = (0.8 + dj(seed * 11 + k * 7) * 0.5) * (hC / 4);
+        const lobe = new THREE.Mesh(unitLobe, warmMats[(seed + k) % 4]);
+        lobe.position.set(Math.cos(a) * off, hC * (0.88 + dj(seed + k) * 0.24), Math.sin(a) * off);
+        lobe.scale.set(rr, rr * 0.85, rr * 0.9);
+        lobe.castShadow = true; lobe.receiveShadow = true; g.add(lobe);
+      }
+      g.position.set(x, y, z); g.rotation.y = dj(seed) * 6; R.add(g);
+    };
+    // sunflower: tall thin stem + big yellow flattened head (r 0.25) + brown centre
+    // on top — reads from above (S10c) and from the side (S1); heads y D0+1.05-1.25
+    // clear the fence top (1.1 m) so they show OVER it in S10c/S1.
+    const sunflower = (x: number, z: number, h: number, seed: number) => {
+      const g = new THREE.Group();
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.03, h, 6),
+        lam("sunStem", () => ({ color: "#3e6b2a" })));
+      stem.position.y = h / 2; stem.castShadow = true; g.add(stem);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 8),
+        lam("sunHead", () => ({ color: "#f2c230" })));
+      head.position.y = h + 0.05; head.scale.y = 0.45; head.castShadow = true; g.add(head);
+      const centre = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8),
+        lam("sunCentre", () => ({ color: "#5a3a1e" })));
+      centre.position.y = h + 0.12; centre.scale.y = 0.5; g.add(centre);
+      g.position.set(x, D0, z); g.rotation.y = dj(seed) * 6; R.add(g);
+    };
+    // flowerBed: dense 3D flower blobs (r 0.12-0.2) in red/yellow/blue/white/purple
+    // on a fieldPatchHD base — big enough to move colorful (kit flowers at scale 0.5
+    // are ~0.3 m and sub-read at 10-20 m). Blobs 0.12-0.24 m above the base.
+    const bedCols = ["#d4202a", "#f2c230", "#2a5fd0", "#f5f0dc", "#8a3ec9"].map((c, i) =>
+      lam("bedFlower" + i, () => ({ color: c })));
+    const flowerBed = (cx: number, cz: number, w: number, d: number, n: number, seed: number, y0 = D0 + 0.06) => {
+      const r0 = Math.max(w, d) / 2;
+      const base = new THREE.Mesh(new THREE.CircleGeometry(r0, 16),
+        lam("bedBase" + seed, () => ({ map: fieldPatchHD(3) })));
+      base.rotation.x = -Math.PI / 2; base.scale.set(w / (2 * r0), d / (2 * r0), 1);
+      base.position.set(cx, y0, cz); base.receiveShadow = true; R.add(base);
+      for (let k = 0; k < n; k++) {
+        const a = dj(seed * 7 + k * 3) * Math.PI * 2, rr = dj(seed * 3 + k * 11);
+        const bx = cx + Math.cos(a) * rr * w * 0.45, bz = cz + Math.sin(a) * rr * d * 0.45;
+        const r = 0.12 + dj(seed * 11 + k * 7) * 0.08;
+        const b = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), bedCols[(seed + k) % 5]);
+        b.position.set(bx, y0 + 0.12 + dj(seed + k) * 0.12, bz);
+        b.scale.y = 0.8; b.castShadow = true; b.receiveShadow = true; R.add(b);
+      }
+    };
+    // sandTex: bright cream sand with multicolour flecks (red/yellow/blue/white) —
+    // the pale foreground that lifts lum_mean; flecks add hue variety, not just white.
+    const sandTex = ctex("brightSand", 256, 256, (g) => {
+      g.fillStyle = "#e8dcb8"; g.fillRect(0, 0, 256, 256);
+      const flecks = ["#d4202a", "#f2c230", "#2a5fd0", "#ffffff", "#c9a45a", "#8a6a3a"];
+      for (let i = 0; i < 420; i++) {
+        g.fillStyle = flecks[i % 6];
+        g.beginPath(); g.arc(dj(i * 3) * 256, dj(i * 7) * 256, 1 + dj(i * 11) * 2.5, 0, 7); g.fill();
+      }
+    });
+    const sandDisc = (cx: number, cz: number, r: number) => {
+      const s = new THREE.Mesh(new THREE.CircleGeometry(r, 20),
+        new THREE.MeshLambertMaterial({ map: sandTex }));
+      s.rotation.x = -Math.PI / 2; s.position.set(cx, D0 + 0.08, cz); s.receiveShadow = true; R.add(s);
+    };
+    // picnicBlanket: flat striped blanket (red/cream/yellow/blue) at y+0.10 — above
+    // the sand disc (+0.08) so the layers never z-fight; flat so it never occludes.
+    const blanketTex = ctex("picnicBlanket", 256, 160, (g) => {
+      const cols = ["#d4202a", "#f5f0dc", "#f2c230", "#2a5fd0", "#f5f0dc"];
+      for (let i = 0; i < 5; i++) { g.fillStyle = cols[i]; g.fillRect(i * 52, 0, 52, 160); }
+      g.fillStyle = "#ffffff"; g.fillRect(0, 74, 256, 12);
+    });
+    const picnicBlanket = (cx: number, cz: number, w: number, d: number) => {
+      const b = new THREE.Mesh(new THREE.PlaneGeometry(w, d),
+        new THREE.MeshLambertMaterial({ map: blanketTex }));
+      b.rotation.x = -Math.PI / 2; b.position.set(cx, D0 + 0.1, cz); b.receiveShadow = true; R.add(b);
+    };
     const hillY = (x: number, z: number) => {
       const dx = (x - 140) / 240, dz = (z - 380) / 140, q = 1 - dx * dx - dz * dz;
       return q <= 0.05 ? -1 : (D0 - 2) + 64 * Math.sqrt(q);
@@ -1041,6 +1153,18 @@ export class World {
       if (y < D0) continue;
       groveTree(x as number, z as number, h as number, (seed as number) % 3, 1.0, seed as number, y);
     }
+    // R8-6 (W8A): 4 green + 2 warm trees ON the [140,380] hill's south FACE
+    // (z 285-340) — the 5 existing trees sit on its FOOT (z 250-268) and only
+    // (60,268) is in the S7b frame, so the dome face stays bare. Positions
+    // probe-verified in S7b f1156 (sx 0.04-0.88, canopy sy 0.21-0.32).
+    for (const [x, z, h, seed] of [[0, 300, 15, 911], [60, 330, 16, 912],
+      [80, 300, 14, 913], [60, 285, 15, 914]] as const) {
+      const y = hillY(x as number, z as number);
+      if (y < D0) continue;
+      groveTree(x as number, z as number, h as number, (seed as number) % 3, 1.0, seed as number, y);
+    }
+    warmTree(-40, 300, 10, 916, hillY(-40, 300));
+    warmTree(40, 310, 10, 917, hillY(40, 310));
     for (const [nm, x, z, h] of [["plant_bushDetailed", 120, 252, 1.5], ["plant_bushLarge", 180, 246, 1.6],
       ["plant_bush", 225, 258, 1.4]] as const) {
       const y = hillY(x as number, z as number);
@@ -1075,10 +1199,12 @@ export class World {
       const g = new THREE.Group();
       const bark = lam("logBark", () => ({ color: "#7a5230" }));
       const cut = lam("logCut", () => ({ color: "#c9a06a" }));
-      // [dz, y, dx]: 3 logs bottom, 2 mid, 1 top; logs lie along x, ends staggered; cut-end discs
-      // on the -x ends (they face SW = S1/S10a/S10b/S10c cameras).
+      // [dz, y, dx]: 3 logs bottom, 2 mid — R8-4: the TOP log is REMOVED. Its pale
+      // cut-end disc (sx ~0.55 in f61) + the fence post 182.25 directly behind it
+      // read as a mushroom cap + stem; without the top row the pile's top (sy 0.582)
+      // hides behind the lower fence rail and the west end clears the post by ~0.05 sx.
       const rows: [number, number, number][] = [[-0.3, 0.14, 0.06], [0, 0.14, -0.08], [0.3, 0.14, 0.04],
-        [-0.15, 0.38, -0.05], [0.15, 0.38, 0.07], [0, 0.62, 0]];
+        [-0.15, 0.38, -0.05], [0.15, 0.38, 0.07]];
       for (const [dz, y, dx] of rows) {
         const geo = new THREE.CylinderGeometry(0.14, 0.14, 1.4, 10); geo.rotateZ(Math.PI / 2);
         const log = new THREE.Mesh(geo, bark);
@@ -1109,11 +1235,13 @@ export class World {
     // feet-left (181.2,69.3: S1 sx 0.13-0.30 all frames, S10b 0.36, S10a 0.44; low 0.45 m so it dresses
     // the foreground without ever reaching a face); fence run z 74.2 behind the group (S1 0.24-0.90,
     // S10b 0.52-0.82); haystack E (185.5,72.8: S1a left edge + S10a/b background); haystack W (169,64.5:
-    // S10a foreground-left only); woodpile (183,74.8: dead-centre background S1, OUT of S10c);
+    // S10a foreground-left only); woodpile (183.8,74.8: dead-centre background S1, OUT of
+    // S10c — R8-4: shifted +0.8 m east + top log removed, so its west end no longer
+    // aligns with fence post 182.25 to read as a mushroom cap+stem in f61/f241);
     // crate + barrel east (188.5,71.5 / 189.8,72.3: S10a/b left edge only — S1-blind by design).
     basket(181.2, 69.3);
     haystack(185.5, 72.8, 1.7); haystack(169, 64.5, 1.6);
-    woodpile(183, 74.8, 0.15);
+    woodpile(183.8, 74.8, 0.15);
     {
       const fence = new Batch();
       for (let x = 178.5; x <= 186.01; x += 1.875) fence.add(boxGeo(V(x - 0.06, D0, 74.14), V(x + 0.06, D0 + 1.1, 74.26), 1), M.wood);
@@ -1330,6 +1458,31 @@ export class World {
         const fl = kitClone(kit, fn as string, 0.5);
         if (fl) { fl.position.set(fx as number, D0, fz as number); R.add(fl); }
       }
+      // ---- R8-2 (W8A, L 3 Des 13:43 "kurang jreng"): hue + brightness, NOT saturation
+      // (f1701 sat 0.392 = referensi 0.395; yang kalah colorful 44.6 vs 93 + lum 108 vs 147).
+      // Semua posisi terverifikasi proyeksi (solve-r8a2/3/4.mjs) — lihat PROGRES-R8A.md.
+      // Bed A: strip rendah z 74.3-75.0 (UNDER-RAIL dari S10c/S1 — pagar z 74.2 menutup
+      // z 75-77 untuk objek rendah; hanya kepala >1.1 m yang lewat di atasnya).
+      // JAUH dari zona crowd W8B (x 175.5-177.5, z 72.8-74) — bed A di x 178.5-181.5.
+      flowerBed(180, 74.65, 3.0, 0.7, 22, 51);
+      // Bed B: sunflowers TINGGI (kepala y+1.05-1.25, OVER-TOP pagar) di z 76-77.5.
+      sunflower(179, 76, 1.15, 61); sunflower(181, 77, 1.25, 62); sunflower(180, 76.5, 1.05, 63);
+      // Bed C: strip jauh z 80-84 (OVER-TOP dari S10c, IN di S10a).
+      flowerBed(179.5, 82, 5.0, 3.0, 26, 52);
+      // Foreground S10c (wedge x 173.5-176, z 69.8-71 — tanah z<69.5 jatuh di bawah
+      // frame S10c): selimut piknik garis + pasir terang + rumpun bunga 3D di bawah ban.
+      // Semua DATAR (<=0.10 m) kecuali bunga 0.3 m — sinar ke ban/kaki tokoh lewat
+      // >=0.17 m di atasnya; selimut 0.35 m dari kaki G + 0.3 m dari ban (flat).
+      picnicBlanket(175.0, 70.35, 1.6, 1.1);
+      sandDisc(176.0, 70.7, 1.0);
+      for (const [fn, fx, fz] of [["flower_redA", 173.6, 70.5], ["flower_yellowA", 174.9, 70.8],
+        ["flower_purpleA", 173.8, 71.0], ["flower_redA", 175.6, 70.9]] as const) {
+        const fl = kitClone(kit, fn as string, 0.5);
+        if (fl) { fl.position.set(fx as number, D0, fz as number); R.add(fl); }
+      }
+      // Pohon hangat PENDEK (kanopi y D0+3.5-4.5 — kanopi pohon row-2 yang tinggi
+      // keluar dari frame atas S10c; yang pendek ini masuk: sx 0.06-0.40, sy 0.06-0.07).
+      warmTree(186, 84, 4.0, 921); warmTree(190, 86, 4.0, 922); warmTree(196, 88, 4.0, 923);
     }
     // R6a AUDIT (tidak diubah): (170,78) 1,8 — di luar frame S10c (kiri, 11,3 m dari lensa),
     // di luar S1a/S1b; di S10b hanya ujung kiri frame f1660 (tepi ~0,9 m, surut selama glide),
@@ -1633,10 +1786,31 @@ export class World {
         [-0.8, 44.5, 0.35, 3],
       ];
       for (const [px, pz, pr, ci] of cobDiscs) {
+        // R8-5 (W8A): ci===0 discs (#5f7038 flat olive) read as a big flat green ellipse
+        // in S9b f1361 (the (2.6,46.6) disc spans sx 0.27-0.67, sy 0.79-0.91) — give
+        // them the textured fieldPatchHD(3) mid-green grass instead of flat colour
+        // (same treatment as the R7-merge discs); the other discs keep flat colours.
         const pm = new THREE.Mesh(new THREE.CircleGeometry(pr, 12),
-          lam("cobHue" + px + "_" + pz, () => ({ color: cobCols[ci] })));
+          ci === 0
+            ? lam("cobGrass" + px + "_" + pz, () => ({ map: fieldPatchHD(3) }))
+            : lam("cobHue" + px + "_" + pz, () => ({ color: cobCols[ci] })));
         pm.rotation.x = -Math.PI / 2; pm.rotation.z = dj(px * 3 + pz) * 6;
         pm.position.set(px, D0 + 0.02, pz); pm.receiveShadow = true; R.add(pm);
+      }
+      // R8-5: flower + tuft cluster ON the (2.6,46.6) disc — 3 kit flowers + 2 grass
+      // tufts, all <=0.3 m. NOTE: this is an exception to the R7d-c "no upright object
+      // in the street centre" rule, by the R8-5 brief itself — the clearance is what
+      // the rule protects: S9b ray to the subjects' feet (z 48.6) passes D0+0.78 over
+      // z 46.6, S9a ray D0+0.71 — the 0.3 m cluster clears by >=0.4 m, verified by
+      // projection (solve-r8a3.mjs §5). Confirm in the R8 stills (S8b/S9a/S9b).
+      for (const [fn, fx, fz] of [["flower_redA", 2.4, 46.4], ["flower_yellowA", 2.8, 46.8],
+        ["flower_purpleA", 2.6, 46.3]] as const) {
+        const fl = kitClone(kit, fn as string, 0.5);
+        if (fl) { fl.position.set(fx as number, D0, fz as number); R.add(fl); }
+      }
+      for (const [nm, x, z, s] of [["grass", 2.45, 46.7, 0.3], ["grass_large", 2.75, 46.45, 0.3]] as const) {
+        const tuft = kitClone(kit, nm as string, s as number);
+        if (tuft) { tuft.position.set(x as number, D0, z as number); tuft.rotation.y = dj(x as number + z as number) * 6; R.add(tuft); }
       }
       for (const [rx, rz, rl, rr] of [[-2.0, 45.6, 0.8, 0.5], [0.2, 45.8, 0.6, -0.4],
         [2.2, 45.0, 0.7, 1.1], [-3.0, 45.2, 0.6, 0.2], [1.2, 46.2, 0.9, -0.9],

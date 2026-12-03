@@ -426,7 +426,24 @@ const hatOn = (p: Pen, o: Outfit, hp: P2[], H: Blob, cx: number, hc: number, lig
     const yb = crown + 0.22 * HH, ht = 0.8 * HH, wb = 0.31 * W, wt = 0.33 * W, col = "#2e2a36";
     const body = R([...sag(yb, wb).reverse(), [cx - wt, yb - ht], [cx + wt, yb - ht]]);
     p.shadedFill(body, col, mul(col, SH_FELT), light, wt, 0.4);
-    p.clip(body, () => p.band(R([[cx - wt - 4 * u, yb - 0.13 * HH], [cx + wt + 4 * u, yb - 0.13 * HH]]), shade(o.jacket, 0.9), 0.14 * HH, 0.8 * u));
+    // R8-1: mahkota R7 DATAR TOTAL (raster-hat: edge internal 0,00%, 36 warna) — satu-satunya
+    // gagal edge twist1440 (5,72%). TEKSTUR SAJA, bentuk/ukuran TETAP: grain felt + sheen
+    // di sisi cahaya + pita berpola emas + gesper. Muka tidak disentuh (desain INK: muka halus).
+    grain(p, body, col, seed + 7, 2, 2, 0.30); // R8-1: speckle felt (amp 0,30 > peti 0,22 — dasar nyaris-hitam butuh jitter relatif lebih besar)
+    const sS = Math.cos(light) < 0 ? -1 : 1; // sheen di sisi cahaya mahkota
+    p.clip(body, () => {
+      const sx0 = cx + sS * wt * 0.42, sx1 = cx + sS * wt * 0.72;
+      p.poly(R([[sx0, yb - ht + 2 * u], [sx1, yb - ht + 2 * u], [sx1, yb - 0.2 * HH], [sx0, yb - 0.2 * HH]]), mix(col, "#ffffff", 0.22), 0);
+    });
+    p.clip(body, () => {
+      p.band(R([[cx - wt - 4 * u, yb - 0.13 * HH], [cx + wt + 4 * u, yb - 0.13 * HH]]), shade(o.jacket, 0.9), 0.14 * HH, 0.8 * u);
+      // R8-1: pita berpola — 2 garis emas di tepi atas/bawah pita + gesper emas tengah
+      const bandY = yb - 0.13 * HH, bandH = 0.14 * HH;
+      p.stroke(R([[cx - wt, bandY - bandH * 0.32], [cx + wt, bandY - bandH * 0.32]]), 1.6 * u, "#e8c45a");
+      p.stroke(R([[cx - wt, bandY + bandH * 0.32], [cx + wt, bandY + bandH * 0.32]]), 1.6 * u, "#e8c45a");
+      const bw = 7 * u, bh = bandH * 0.32;
+      p.poly(R([[cx - bw, bandY - bh], [cx + bw, bandY - bh], [cx + bw, bandY + bh], [cx - bw, bandY + bh]]), "#e8c45a", 1.2 * u);
+    });
     p.poly(body, null, ow);
     const [bx, by] = R([[cx, yb + 1 * u]])[0];
     p.ell(bx, by, 0.45 * W, 0.05 * HH, "#1d1b22", ow, 0, 360, (a * 180) / Math.PI);
