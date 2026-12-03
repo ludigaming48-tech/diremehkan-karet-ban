@@ -846,15 +846,18 @@ export const cloudHD = (seed: number, pal = CLOUD_DAY) => ctex(`cloudHD_${pal.li
     for (const l of lobes) { const x = l.x + dx * l.r, y = l.y + dy * l.r; g.moveTo(x + l.r * k, y); g.arc(x, y, l.r * k, 0, TAU); }
     g.fill(); g.restore();
   };
-  layer(0, 0.09, 1.02, dim(pal.shade, 0.7), 3); // B4: dark bottom rim — the graded underside peeks
-  // below the silhouette, so the cloud's lower edge reads as a hard line, not a white blob on blue.
-  layer(0, 0, 1.0, pal.shade, 6);         // silhouette in the underside tone
+  // R4: the B4 dark bottom rim + the flat 24 px bottom cut are what make the clouds read as
+  // hard-edged white blobs (R3 f61/f241). The rim layer is REMOVED (it drew a hard dark line under
+  // every cloud) and the bottom mask is a LONG soft fade (160 px) so the underside dissolves
+  // instead of cutting flat. The silhouette itself is deepened (dim 0.82) so the shaded underside
+  // reads clearly against the bright crown — volume, not a flat white blob.
+  layer(0, 0, 1.0, dim(pal.shade, 0.82), 6); // silhouette in a DEEPER underside tone
   layer(-0.04, -0.12, 0.9, pal.mid, 8);   // mid band
   layer(-0.1, -0.26, 0.72, pal.lit, 10);  // sunlit crown, offset up-left
   layer(-0.14, -0.34, 0.5, pal.lit, 4);   // B3: bright cores — crisp internal edges, cloud reads graded not flat
   layer(-0.1, -0.3, 0.68, pal.lit, 2);    // B4: crisp sunlit top rim (thin, low blur = hard upper edge)
-  g.globalCompositeOperation = "destination-in"; // flat, soft bottom
-  const m = g.createLinearGradient(0, base - 18, 0, base + 6);
+  g.globalCompositeOperation = "destination-in"; // long soft bottom fade (was a flat 24 px cut)
+  const m = g.createLinearGradient(0, base - 90, 0, base + 70);
   m.addColorStop(0, "rgba(0,0,0,1)"); m.addColorStop(1, "rgba(0,0,0,0)");
   g.fillStyle = m; g.fillRect(0, 0, W, H);
   g.globalCompositeOperation = "source-over";

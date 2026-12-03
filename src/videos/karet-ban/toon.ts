@@ -1025,38 +1025,53 @@ export const fxRubberDrip = (p: Pen) => {
   p.ell(138, 108, 8, 16, "#ffe9b8", 0);
 };
 /** a strip of rubber pulled taut on a 300 x 300 canvas: a LONG, THIN, glossy AMBER strip with
- *  TAPERED POINTED ends (never a fat capsule) — diagonal from the grip end (bottom-left, by
- *  Goodyear's hand) to the far end (top-right). B4 §8 R3: the B2 strip (round-capped p.line,
- *  44 px amber over a 52 px under-edge) rendered in f1164 as a fat brown sausage floating mid-air.
- *  This one is a filled TAPERED band (4 px at the points, 26 px at the belly), bright amber
- *  (#b07a35 body, #e8a94e top face, #ffe9b8 gloss), a dark under-edge drawn as a separate offset
- *  band (not a fat rim), and a small drip bulb at the grip end so the strip has visible ends.
- *  Same signature (p) — cast.ts "rubber-lift" (0.42 x 0.42 at (-1.5, D0+2.15, 50)) unchanged. */
+ *  TAPERED POINTED ends (never a fat capsule) — an ARC from the grip end (bottom-left, by
+ *  Goodyear's hand) to the far end (top-right). R4 §8 #7: the B4 strip was a STRAIGHT diagonal
+ *  tapered band and rendered in f1164/f1156 as a rigid yellow stick floating mid-air. This one is
+ *  a quadratic-Bezier ARC (grip (18,262) -> control (110,128) -> far tip (282,90)): it bows ~30 px
+ *  up-left of the straight chord, leaves the hand steeply and flattens toward the far tip — a strip
+ *  being PULLED, not a stick. Same tapering band (2 px at the ends, 13 px at the belly), bright
+ *  amber (#b07a35 body, #e8a94e top face, #ffe9b8 gloss), a dark under-edge drawn as a separate
+ *  offset band (not a fat rim), a drip bulb at the FAR end (the pulled end drips) + the grip bulb
+ *  at Goodyear's hand. Same signature (p) — cast.ts "rubber-lift" (0.7 x 0.7 at (-1.46, D0+1.20,
+ *  49.9)) unchanged; the grip end (18,262) is still Goodyear's right hand (-1.15, D0+0.95, 49.9). */
 export const fxRubberLift = (p: Pen) => {
-  // centreline from grip (bottom-left) to far end (top-right); thickness tapers to points at both ends
-  const cx = (s: number) => 16 + 268 * s, cy = (s: number) => 256 - 168 * s;
+  const P0: [number, number] = [18, 262], P1: [number, number] = [110, 128], P2: [number, number] = [282, 90];
+  const C = (s: number): [number, number] => { // quadratic Bezier centreline
+    const a = (1 - s) * (1 - s), b = 2 * (1 - s) * s, c = s * s;
+    return [a * P0[0] + b * P1[0] + c * P2[0], a * P0[1] + b * P1[1] + c * P2[1]];
+  };
+  const N = (s: number): [number, number] => { // unit normal, same side as the old (0.531, 0.848)
+    const dx = 2 * (1 - s) * (P1[0] - P0[0]) + 2 * s * (P2[0] - P1[0]);
+    const dy = 2 * (1 - s) * (P1[1] - P0[1]) + 2 * s * (P2[1] - P1[1]);
+    const L = Math.hypot(dx, dy) || 1;
+    return [-dy / L, dx / L];
+  };
   const th = (s: number) => 2 + 11 * Math.sin(Math.PI * s) ** 0.8; // half-thickness: 2 at ends, 13 at belly
-  const nx = 0.531, ny = 0.848; // unit normal to the centreline
   const band = (dy: number, scale: number): [number, number][] => {
     const top: [number, number][] = [], bot: [number, number][] = [];
     for (let i = 0; i <= 10; i++) {
-      const s = i / 10, t = th(s) * scale;
-      top.push([cx(s) + nx * t, cy(s) + dy + ny * t]);
-      bot.push([cx(s) - nx * t, cy(s) + dy - ny * t]);
+      const s = i / 10, t = th(s) * scale, [cx, cy] = C(s), [nx, ny] = N(s);
+      top.push([cx + nx * t, cy + dy + ny * t]);
+      bot.push([cx - nx * t, cy + dy - ny * t]);
     }
     return [...top, ...bot.reverse()];
   };
   p.poly(band(5, 1.15), "#3a2410", 0); // dark under-edge, offset down so it peeks below the amber
   p.poly(band(0, 1), "#b07a35", 0); // bright amber body
   p.poly(band(-4, 0.55), "#e8a94e", 0); // warm top face (upper half of the band)
-  // gloss line along the pull (just above the centreline)
+  // gloss line along the top edge of the arc
   const gl: [number, number][] = [];
-  for (let i = 0; i <= 8; i++) { const s = 0.08 + (0.84 * i) / 8; gl.push([cx(s) + nx * 2, cy(s) - 3 + ny * 2]); }
+  for (let i = 0; i <= 8; i++) {
+    const s = 0.08 + (0.84 * i) / 8, [cx, cy] = C(s), [nx, ny] = N(s);
+    gl.push([cx + nx * 2, cy - 3 + ny * 2]);
+  }
   p.line(gl, "#ffe9b8", 5, false);
-  // drip bulb at the grip end + a bright catch at the far tip: the ends are VISIBLE, not cut off
+  // drip bulb at the FAR end (the pulled end drips) + grip bulb at Goodyear's hand: both ends visible
   p.ell(18, 262, 10, 13, "#7a4a22", 0);
   p.ell(15, 258, 4, 6, "#ffe9b8", 0);
-  p.ell(282, 90, 5, 4, "#ffe9b8", 0);
+  p.ell(282, 90, 11, 9, "#7a4a22", 0);
+  p.ell(279, 86, 4, 3, "#ffe9b8", 0);
 };
 /** a falling pour stream on a 300 x 400 canvas (tall): a thin wobbling amber-yellow stream with a
  *  source blob at the top, a gloss line down its centre, and three detached droplets falling below
@@ -1097,40 +1112,36 @@ export const fxPour = (p: Pen, t: number) => {
     p.ell(150 + dx + wob(yy) - 3, yy - 4, rx * 0.3, ry * 0.35, "#fff3b0", 0);
   }
 };
-/** molten rubber on the hot stove, 300 x 300 canvas: an IRREGULAR dark-amber glossy puddle —
- *  wobbly amoeba outline (never a perfect disc), darker than raw rubber (#5e3a17 body, #7a4a22
- *  crown), two gloss streaks, a bright rim on the sunlit edge, two ooze lobes at the lower edge,
- *  and NO pit dots (the dots are what made the old fxRubber disc read as a cookie in f1471).
- *  B4 §8 R3. WIRING (A3, cast.ts): "rubber-molten" (3.2, D0+1.3, 52.5, w 0.6 h 0.35)
- *  draw: fxRubber -> draw: fxMolten. ANCHOR (A3 — penting): pindah ke (2.95, D0+1.22, 52.2):
- *  barat-daya sumbu cerobong, di atas pelat panas — anchor lama (3.2, 52.5) TEPAT di sumbu cerobong
- *  (x 3.12-3.28, z 52.55-52.71) sehingga bidang billboard kartu MEMOTONG cerobong dan cerobong
- *  tampak menusuk cakram; geser 0.3 m ke selatan mengeluarkan seluruh bidang kartu dari cerobong. */
+/** molten rubber on the hot stove, 300 x 300 canvas: an ELONGATED wobbly puddle — wider than tall
+ *  (236 x 84 px), darker than raw rubber (#5e3a17 body, #7a4a22 crown), ONE thin horizontal gloss
+ *  streak, a bright rim on the sunlit upper edge, and ONE droplet falling from the right edge.
+ *  R4 §8 #6: the B4 version was a 14-point symmetric amoeba with 2 pale oval gloss spots + 2 dark
+ *  swirl arcs — f1471 read it as a brown 5-pointed STAR with 2 pale eyes. The wobble here is a
+ *  gentle ±8% on an ellipse (never a star), the gloss is ONE thin horizontal streak (never oval
+ *  spots), and there are NO swirl arcs. Same signature (p) — cast.ts "rubber-molten"
+ *  (2.95, D0+1.22, 52.2, w 0.6 h 0.35) unchanged. */
 export const fxMolten = (p: Pen) => {
-  const amoeba = (scale: number, dy: number): [number, number][] => {
+  const puddle = (rx: number, ry: number, dy: number): [number, number][] => {
     const pts: [number, number][] = [];
-    for (let i = 0; i < 14; i++) {
-      const a = (i / 14) * Math.PI * 2;
-      const rr = (82 + 26 * Math.sin(i * 2.7 + 1.3) + 14 * Math.sin(i * 5.1)) * scale;
-      pts.push([150 + rr * Math.cos(a) * 1.12, 158 + dy + rr * Math.sin(a) * 0.82]);
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      const wob = 1 + 0.05 * Math.sin(i * 2.3 + 0.7) + 0.03 * Math.sin(i * 4.1 + 2.0);
+      pts.push([150 + rx * wob * Math.cos(a), 158 + dy + ry * wob * Math.sin(a)]);
     }
     return pts;
   };
-  p.poly(amoeba(1.07, 4), "#2e1c0c", 0); // dark rim (slightly larger, offset down)
-  p.poly(amoeba(1, 0), "#5e3a17", 0); // dark amber body — darker than raw rubber
-  p.poly(amoeba(0.72, -14), "#7a4a22", 0); // warmer crown, offset up (sunlit side)
-  // ooze lobes spilling over the lower edge (it is MELTING, not sitting)
-  p.ell(196, 232, 26, 14, "#5e3a17", 0);
-  p.ell(108, 238, 18, 11, "#5e3a17", 0);
-  p.ell(196, 228, 18, 9, "#7a4a22", 0);
-  // gloss streaks: wet, molten surface
-  p.ell(118, 128, 26, 10, "#f7d9a0", 0, 0, 360, -18);
-  p.ell(168, 150, 16, 7, "#ffe9b8", 0, 0, 360, -12);
+  p.poly(puddle(124, 46, 4), "#2e1c0c", 0); // dark rim (slightly larger, offset down)
+  p.poly(puddle(118, 42, 0), "#5e3a17", 0); // dark amber body — darker than raw rubber
+  p.poly(puddle(86, 26, -12), "#7a4a22", 0); // warmer crown, offset up (sunlit side)
+  // ONE thin horizontal gloss streak: wet, molten surface (was: 2 pale oval spots = "eyes")
+  p.ell(128, 138, 26, 3, "#f7d9a0", 0, 0, 360, -4);
+  // ONE droplet falling from the right edge (it is MELTING, not sitting): the trail starts at the
+  // puddle's lower-right edge (x 243 -> y ~192 on the rim ellipse) and the bulb hangs below it
+  p.line([[243, 190], [243, 206]], "#5e3a17", 6, false);
+  p.ell(243, 216, 9, 12, "#5e3a17", 0);
+  p.ell(240, 212, 3, 5, "#f7d9a0", 0);
   // bright rim on the sunlit upper edge (hard highlight = molten sheen)
-  p.arc(150, 158, 92, 88, 200, 330, 5, "#e8a94e");
-  // two subtle dark swirls (molten flow lines), NOT dots
-  p.arc(132, 168, 26, 22, 200, 20, 4, "#4a2c14");
-  p.arc(178, 182, 20, 17, 160, 340, 4, "#4a2c14");
+  p.arc(150, 158, 108, 38, 200, 330, 5, "#e8a94e");
 };
 /** sulfur chunks on a 300 x 300 canvas: sharp yellow crystals (belerang — the yellow that changes everything) */
 export const fxSulfur = (p: Pen) => {
@@ -1149,22 +1160,35 @@ export const fxSulfur = (p: Pen) => {
  *  rising embers. Same signature (p, t) — cast.ts flame / flame-drop / flame-vulcan unchanged. */
 export const fxFlame = (p: Pen, t: number) => {
   const g = p.g;
-  const fl = 1 + 0.12 * Math.sin(t * 9), fl2 = 1 + 0.16 * Math.sin(t * 9 + 1.3);
-  // soft outer glow (canvas-space radial gradient, no ink)
+  // R4 §8 #5 — FLAME REDRAWN (was: nested radial ellipses = an orange disc; f1471 + f751 read it
+  // as a flat disc, never a flame). Now 3 ASYMMETRIC TEARDROP TONGUES, different heights/leans:
+  // main (tall, leans right, tip ~y14), right (tip ~y78), left (tip ~y108) — each a wide base
+  // tapering to a pointed tip, layered red #c93a12 / orange #f28c1e / yellow #ffd23e + a WHITE-HOT
+  // core in the main tongue only. The radial glow is SHRUNK (r130 alpha 0.4 -> r70 alpha 0.18) —
+  // the glow was what swallowed the tongues into a disc. The card's base (stove top) is canvas
+  // y ~210. Same anchor, same 300x400 canvas.
+  const flick = Math.sin(t * 3.1) * 0.5 + Math.sin(t * 7.3 + 1.2) * 0.5;
+  // small + faint glow, centred on the base (it no longer swallows the tongues)
   g.save();
-  g.translate(150, 120); g.scale(1, 0.9);
-  const gr = g.createRadialGradient(0, 0, 10, 0, 0, 130);
-  gr.addColorStop(0, "rgba(255,120,20,0.4)"); gr.addColorStop(0.6, "rgba(255,120,20,0.16)"); gr.addColorStop(1, "rgba(255,120,20,0)");
-  g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 130, 0, Math.PI * 2); g.fill();
+  const rg = g.createRadialGradient(150, 150, 0, 150, 150, 70);
+  rg.addColorStop(0, "rgba(255, 160, 60, 0.18)"); rg.addColorStop(1, "rgba(255, 160, 60, 0)");
+  g.fillStyle = rg; g.fillRect(0, 0, 300, 400);
   g.restore();
-  // side tongues (shorter, flicker out of phase)
-  p.ell(76, 168, 26 * fl2, 46 * fl2, "#f28c1e", 0);
-  p.ell(224, 168, 26 * fl, 46 * fl, "#f28c1e", 0);
-  // main tongue: base at canvas y ~220 (world = stove top), tip near y 10
-  p.ell(150, 115, 118 * fl, 105 * fl, "#e86a1e", 5); // outer, thin ink rim only
-  p.ell(150, 135, 84 * fl, 88 * fl, "#f28c1e", 0);
-  p.ell(150, 155, 55 * fl, 68 * fl, "#ffd23e", 0);
-  p.ell(150, 172, 30 * fl, 45 * fl, "#fff6c8", 0); // white-hot core
+  const tg = (x0: number, yTip: number, yBase: number, wB: number, lean: number) => {
+    // one teardrop: a pointed tip + a rounded wide base, in 3 layered colours, NO ink outline
+    // (the colour steps themselves make the edges — a hard ink outline would flatten it into a cutout)
+    for (const [col, sc, dy] of [["#c93a12", 1.0, 0], ["#f28c1e", 0.72, 8], ["#ffd23e", 0.42, 16]] as const) {
+      p.poly([[x0 + lean, yTip + dy],
+        [x0 + lean + wB * sc * 0.62, yTip + (yBase - yTip) * 0.38 + dy],
+        [x0 + lean + wB * sc * 0.5, yBase + dy],
+        [x0 + lean - wB * sc * 0.5, yBase + dy],
+        [x0 + lean - wB * sc * 0.62, yTip + (yBase - yTip) * 0.38 + dy]], col as string, 0);
+    }
+  };
+  tg(138, 14 + flick * 5, 214, 74, 18);   // MAIN tongue: tallest, leans right
+  tg(214, 78 + flick * 3, 210, 46, 10);   // right tongue, shorter
+  tg(76, 108 + flick * 4, 212, 44, -12);  // left tongue, shortest, leans left
+  p.poly([[150, 118], [168, 152], [162, 206], [138, 206], [132, 152]], "#fff6c8", 0); // white-hot core, main tongue only
   // rising embers (rise with t)
   for (const [ex, ey, er] of [[112, 62, 5], [192, 44, 4], [150, 26, 4]] as const) {
     const yy = ey - ((t * 36) % 30);

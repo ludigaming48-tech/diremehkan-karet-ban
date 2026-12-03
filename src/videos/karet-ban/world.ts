@@ -128,26 +128,28 @@ export class World {
     // ---- B4 (R3 grove) helpers — defined up here because the tree loops they dress live in the
     // field-dressing section below (before the B3 helpers). leafVarMat is RELOCATED from its B3
     // definition (was line ~813, used only by variedTree) so both sites share one definition.
-    const leafVarMat = (v: number) => lam("leafVar" + v, () => ({ map: leafVarHD(v) }));
-    const leafRimMat = lam("leafRimB4", () => ({ color: "#2e4423" })); // near-black olive: hard canopy rim
+    const leafVarMat = (v: number) => lam("leafVar" + v, () => ({ map: leafVarHD(v), emissive: "#1d3010", emissiveIntensity: 0.4 }));
+    const leafRimMat = lam("leafRimR4", () => ({ color: "#4a6b2f", emissive: "#2a4517", emissiveIntensity: 0.6 })); // R4: was #2e4423 near-black olive — the shade side of every canopy fell to grey-black in R3 (f61/f241). Mid olive-green + a green emissive floor (twoTone keeps emissive: it only patches the lights chunks) so the dark side stays GREEN, never grey-black.
     const unitLobe = new THREE.SphereGeometry(1, 14, 10);
     const hh2 = (n: number) => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); };
-    /** B4: break the identical-lollipop silhouette of a kitClone VEG tree — 2 asymmetric extra lobes
-     *  (leafVarHD hue by seed) + a dark rim backing behind the bigger one (offset SW-down, the side
-     *  the S1/S10 cameras see, so each dressed tree gets a hard dark edge + a silhouette that is not
-     *  the same sphere ring as its neighbour). Local frame = tree base at y 0, height h baked in. */
+    /** R4 (was B4): break the identical-lollipop silhouette — 3 lobes SPREAD WIDE (one high, one
+     *  far out on each side) so the dressed kit tree is not one ball, and the rim backing sits
+     *  behind ONLY the largest lobe (B4 put a near-black backing behind EVERY lobe, which is what
+     *  turned each dressed tree into a dark mass from S1). The backing is now the green leafRimR4. */
     const dressTree = (o: THREE.Object3D, h: number, seed: number, cone = false) => {
       const v = Math.floor(seed) % 3;
       const spots: [number, number, number, number][] = cone
         ? [[0.13, 0.56, 0.05, 0.1]]
-        : [[0.2, 0.72, 0.06, 0.16], [-0.19, 0.6, -0.08, 0.13]];
+        : [[0.34, 0.74, 0.08, 0.15], [-0.3, 0.62, -0.06, 0.14], [0.02, 0.88, -0.02, 0.11]];
       for (let i = 0; i < spots.length; i++) {
         const [dx, dy, dz, rr] = spots[i];
         const jx = (hh2(seed + i * 3) - 0.5) * 0.08, jz = (hh2(seed + i * 7) - 0.5) * 0.08;
-        const back = new THREE.Mesh(unitLobe, leafRimMat); // dark crescent on the SW (camera) side
-        back.position.set((dx - 0.03) * h + jx * h, (dy - 0.015) * h, (dz - 0.03) * h + jz * h);
-        back.scale.set(rr * h * 1.08, rr * h * 0.95, rr * h * 1.02);
-        back.castShadow = true; o.add(back);
+        if (i === 0) { // rim backing ONLY on the largest lobe, smaller + greener than B4
+          const back = new THREE.Mesh(unitLobe, leafRimMat);
+          back.position.set((dx - 0.02) * h + jx * h, (dy - 0.01) * h, (dz - 0.02) * h + jz * h);
+          back.scale.set(rr * h * 1.0, rr * h * 0.92, rr * h * 0.98);
+          back.castShadow = true; o.add(back);
+        }
         const lobe = new THREE.Mesh(unitLobe, leafVarMat(v));
         lobe.position.set(dx * h + jx * h, dy * h, dz * h + jz * h);
         lobe.scale.set(rr * h, rr * h * 0.88, rr * h * 0.95);
@@ -166,6 +168,12 @@ export class World {
           c = mix(c, c2, smoothstep(e.x, e.y, el));
           c = mix(c, c3, smoothstep(e.y, e.z, el));
           c = mix(c, c4, smoothstep(e.z, e.w, el));
+          // R4: the 5 stops are close blues and read as ONE flat blue in the S1 frame (R3 f61/f241).
+          // Exaggerate the gradient with the stops themselves (palette-relative, so day/golden/night
+          // all keep their own colours): low elevations toward the pale horizon stop, high toward
+          // the deep zenith stop. The S1 sky band (el ~5-30 deg) now runs pale -> deep, not one blue.
+          c = mix(c, c0, (1.0 - smoothstep(0.0, e.y, el)) * 0.45);
+          c = mix(c, c4, smoothstep(e.y, e.w, el) * 0.45);
           gl_FragColor = vec4(c, 1.0); }`,
       side: THREE.BackSide, depthWrite: false, fog: false,
     });
@@ -204,8 +212,8 @@ export class World {
     ];
     for (let i = 0; i < CLOUDS.length; i++) {
       const [a, d, y, w] = CLOUDS[i];
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: this.cloudMaps.day[i % 4], color: new THREE.Color(1.25, 1.25, 1.25), transparent: true, depthWrite: false, fog: false }));
-      m.position.set(Math.cos(a) * d, y, Math.sin(a) * d); m.scale.set(w, w / 2, 1);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: this.cloudMaps.day[i % 4], color: new THREE.Color(1.18, 1.18, 1.18), transparent: true, depthWrite: false, fog: false }));
+      m.position.set(Math.cos(a) * d, y, Math.sin(a) * d); m.scale.set(w, w / 1.7, 1); // R4: was w/2 + colour 1.25 — the clouds read as flat wide white bands; a taller plane (puffier cumulus) + a dimmer multiplier so the shade/mid contrast in cloudHD is not washed out. See also cloudHD (paint.ts).
       m.layers.set(NOINK);
       this.clouds.push(m); R.add(m);
     }
@@ -507,7 +515,14 @@ export class World {
     lump(4.6, 51.0, 0.5, Msulfur); lump(4.95, 52.1, 0.38, Msulfur); lump(1.2, 53.6, 0.42, Msulfur);
     // B3: grove lumps shrunk (0.55/0.5/0.42 -> 0.48/0.44/0.38) — from S10b each read as a black
     // ellipse ~12% wide; smaller + warmer Mrubber = rubber mound, not hole.
-    lump(178, 68, 0.48, Mrubber, true); lump(182, 72, 0.44, Mrubber, true); lump(176.5, 66.5, 0.38, Mrubber, true);
+    // R4 §8 #4: the two NEAR lumps sat 2-3.5 m from the S1b lens (the camera dollies (176,62.5)->
+    // (177,64.6)): (178,68) spans ~31% of the frame width at f61 and ~55% at f241 (its centre at
+    // the right edge), a smooth Mrubber sphere whose lit/shade split reads as a brown/blue-grey
+    // two-tone blob in the bottom-right corner. MOVED to the mid-field NE of the group (12-15 m
+    // from the S1b lens, ~13% wide — ordinary rubber mounds, no longer foreground blobs).
+    // (182,72) stays: 11 m away, ~15% wide, a mound by the group. (184.5,79.5) + (189.5,74.5)
+    // are clear of the sightline tufts/flowers at (183,78)/(187,73)/(187,73.5) and the fence (74.2).
+    lump(184.5, 79.5, 0.48, Mrubber, true); lump(182, 72, 0.44, Mrubber, true); lump(189.5, 74.5, 0.38, Mrubber, true);
     lump(1.5, 53.8, 0.45, Mrubber); lump(5.2, 50.5, 0.4, Mrubber);
     // B3: wobbly melt puddle = wet-soil rim (larger flat blob, warm brown, y +0.015) + small warm
     // translucent melt blob (y +0.025) + one gloss streak (y +0.04). B2's single blob (r 0.58-0.74,
@@ -541,8 +556,16 @@ export class World {
     // B4 §8 R3 #1: the stall-bench clone at (-3.5, 51.5) is DELETED here — the Kenney GLB is one mesh /
     // one material with degenerate UVs (u constant 0.59375) = one flat mauve texel forever. Its replacement
     // is buildBench() below (after the Mbench materials): same footprint 1.15 x 4.17 m, top D0+0.98.
+    // R4 §8 #8 (A3 fallback, PROVEN necessary — grid 15 sudut: no camera got the cart <=20% while
+    // the tyre was in frame): cart SOUTH to (6.5, 44.9) — bed z 42.97-46.97, north face 1.6 m south
+    // of the Dunlop tyre (5.6,48.6), so from the S9b SW camera the tyre shows LABEL+HUB+PEAK and
+    // the rubber-press card reads as a patch (no longer a sliver behind the bed wall), and the whole
+    // cart is OUT of the S9b frame. North is impossible (swallows the rack), east is the house
+    // (facade x=6), west puts the bed between the SW cameras and the subjects, rotating 90 deg
+    // swallows the lantern (5.5,46) + banner (5.95,46). The fxWheel card (cast.ts, (6.5,47.5))
+    // does NOT move — it stays the S8a/S8b wheel subject, 0.5 m north of the bed's north face.
     const cart = kitClone(kit, "cart", 1.6);
-    if (cart) { cart.position.set(6.5, D0, 47.5); R.add(cart); }
+    if (cart) { cart.position.set(6.5, D0, 44.9); R.add(cart); }
 
     // ---- v2 street dressing (karet-ban): diagram board, TUTUP sign, Dunlop tire + rack, street/field props, bicycle ----
     // helpers: barrel (wood cylinder + 2 dark iron hoops) and crate (planksHD box + wood lid)
@@ -816,7 +839,7 @@ export class World {
     // lantern at (5.5, 46) sits ~10 deg off-axis in S9a (right-edge foreground, intended) and
     // just outside the S8b edge; the east banner is at x=5.95, h=1.6 (at x=5.4 it would block
     // the S8b ray, which passes x=5.14 at z=46; at h=1.6 the S9a ray at y=D0+2.0 passes over it).
-    barrel(5.5, 44.8, 0.32, 0.9); barrel(5.5, 52.5, 0.3, 0.8); barrel(-5.5, 53.5, 0.32, 0.9);
+    barrel(4.9, 44.8, 0.32, 0.9); barrel(5.5, 52.5, 0.3, 0.8); barrel(-5.5, 53.5, 0.32, 0.9); // R4 §8 #8: the east street-mouth barrel was (5.5,44.8) — the moved cart's west face (x=5.53) would swallow its east third. Moved 0.6 m west: clear of the bed by 0.31 m, still the street-mouth east barrel; S9a rays to Dunlop pass over it (0.9 m tall) and it sits beside the cobble puddle (4.4,44.6), not on it.
     crate(5.5, 53.8, 0.7); crate(-5.5, 49.5, 0.7);
     for (const [lx, lz] of [[5.5, 46], [-5.5, 46], [5.5, 54], [-5.5, 54]] as const) {
       const lan = kitClone(kit, "lantern", 2.8); // Kenney lantern is 1.56 m natural; 2.8 m = tall street lamp
@@ -896,26 +919,36 @@ export class World {
     const barkMatB3 = lam("barkB3", () => ({ color: "#8f5d3b" }));
     const variedTree = (x: number, z: number, h: number, v: number, wide: number, seed: number) => {
       const g = new THREE.Group();
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.02 * h, 0.035 * h, 0.4 * h, 8), barkMatB3);
-      trunk.position.y = 0.2 * h; trunk.castShadow = true; g.add(trunk);
-      // B4 §8 R3 #2a: THREE different lobe LAYOUTS (seed % 3) — the B3 hero trees shared ONE fixed
-      // 5-lobe layout (only ±0.03h jitter + hue differed), so all three read as the same lollipop in
-      // a different colour. Now: wide-flat / tall-narrow / lean-east, 4-6 lobes each, jitter ±0.05h,
-      // and the 2 largest lobes get a DARK RIM BACKING (offset SW-down) so each canopy has a hard
-      // dark edge on its shaded side instead of a smooth ball silhouette. Seeds 501/502/503 give
-      // layouts 0/1/2 — the three heroes are now three different trees.
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.022 * h, 0.04 * h, 0.48 * h, 8), barkMatB3);
+      trunk.position.y = 0.24 * h; trunk.castShadow = true; g.add(trunk);
+      // R4 §8 #1 (was B4 #2a): B4's 3 layouts still read as ONE ball from S1 — the lobes all sit
+      // within 0.3h of each other and overlap into a single mass. Now each layout is 2 CLUSTERS
+      // with a SKY GAP between them (a slit ~0.15-0.25h wide, bridged low by one centre lobe so the
+      // tree still reads as one tree), heights varying per cluster, the largest lobe FIRST in each
+      // layout, and 2 VISIBLE BRANCHES from the trunk top to the cluster centres (the trunk + the
+      // branches show through the gap — structure, not a lollipop). Rim backing only on lobe 0,
+      // smaller + greener (leafRimR4), never the near-black B4 crescent on every lobe.
       const LAYOUTS: [number, number, number, number][][] = [
-        [[0, 0.58, 0, 0.32], [0.26, 0.52, 0.1, 0.22], [-0.24, 0.55, -0.08, 0.24], [0.08, 0.68, -0.06, 0.18], [-0.1, 0.5, 0.16, 0.16], [0.3, 0.6, -0.12, 0.14]],
-        [[0, 0.56, 0, 0.28], [0.1, 0.68, 0.05, 0.22], [-0.08, 0.78, -0.04, 0.19], [0.04, 0.86, 0.03, 0.14], [-0.05, 0.48, 0.1, 0.17]],
-        [[0.1, 0.6, 0, 0.34], [0.3, 0.52, 0.08, 0.2], [0.26, 0.7, -0.06, 0.17], [-0.14, 0.58, -0.1, 0.19], [0.16, 0.78, 0.04, 0.14]],
+        // wide-flat, west-tall / east-low split (sky slit at the top, bridged low)
+        [[0.3, 0.54, 0.03, 0.21], [-0.36, 0.66, 0.04, 0.19], [-0.22, 0.82, -0.05, 0.13], [0.42, 0.68, -0.05, 0.12], [0, 0.5, 0.1, 0.15]],
+        // tall-narrow, TWO TIERS (lower y 0.50, upper y 0.88 — a 0.06h sky slit between the tiers)
+        [[0.02, 0.5, 0.02, 0.2], [-0.18, 0.52, 0.06, 0.17], [0.16, 0.54, -0.05, 0.16], [0.02, 0.88, 0, 0.18], [-0.12, 0.96, -0.03, 0.11]],
+        // lean-east split (west-low / east-tall, sky slit at y ~0.6, bridged low + top)
+        [[0.24, 0.72, 0.05, 0.21], [-0.3, 0.5, 0, 0.17], [0.36, 0.56, -0.05, 0.13], [0.06, 0.86, 0, 0.12], [0, 0.52, 0.08, 0.14]],
       ];
       const lobes = LAYOUTS[seed % 3];
+      // visible branches: trunk top -> the two main cluster centres (lobes[0] + lobes[1])
+      for (const ci of [0, 1]) {
+        const [bx, by, bz] = lobes[ci];
+        const br = new THREE.Mesh(beamBetween(V(0, 0.44 * h, 0), V(bx * h, by * h, bz * h), 0.03 * h), barkMatB3);
+        br.castShadow = true; g.add(br);
+      }
       for (let i = 0; i < lobes.length; i++) {
         const [dx, dy, dz, rr] = lobes[i];
         const lx = dx * h + (dj(seed + i * 3) - 0.5) * 0.1 * h, ly = dy * h, lz = dz * h + (dj(seed + i * 7) - 0.5) * 0.1 * h;
-        if (i < 2) { // dark rim backing on the 2 largest lobes (SW-down crescent)
-          const back = new THREE.Mesh(new THREE.SphereGeometry(rr * h * 1.07, 14, 10), leafRimMat);
-          back.position.set(lx - 0.09 * rr * h, ly - 0.03 * rr * h, lz - 0.09 * rr * h);
+        if (i === 0) { // rim backing ONLY on the largest lobe (was: on the 2 largest, near-black)
+          const back = new THREE.Mesh(new THREE.SphereGeometry(rr * h * 1.0, 14, 10), leafRimMat);
+          back.position.set(lx - 0.06 * rr * h, ly - 0.02 * rr * h, lz - 0.06 * rr * h);
           back.scale.set(wide, 0.88, wide * 0.95);
           back.castShadow = true; g.add(back);
         }
@@ -1067,6 +1100,36 @@ export class World {
       const gb = kitClone(kit, "plant_bushLarge", 1.4);
       if (gb) { gb.position.set(190, D0, 78); gb.rotation.y = dj(190) * 6; R.add(gb); }
     }
+    // R4 §8 #3 — MID-FIELD patches (the ground between the fence z 74.2 and the trees z 86+ still
+    // reads as ONE flat light-green plane in R3 f61/f241/f1701: the grassHD texture tiles every 4 m,
+    // so its blotches are sub-metre and invisible from 30-50 m, and the 0.55 m potato bushes are
+    // too small + too uniform to break it). Object-scale patches (2-4 m, varied greens/browns/ochre)
+    // + larger tufts/flowers/bushes in the same strip — all flat/low (<=1.2 m) so nothing can
+    // occlude the group or the trees. All NE of the group (the S1/S10 sightline corridor's
+    // behind-group strip). Patches sit at y +0.03 (above the furrow strips' +0.012, no z-fight).
+    const patchCols = ["#7d8a4a", "#6b7a3e", "#8a9455", "#a08a58", "#5f7038", "#937a4a", "#7a8a52", "#b09a62"];
+    for (let i = 0; i < 10; i++) {
+      const px = 174 + dj(i * 13 + 5) * 36, pz = 78 + dj(i * 29 + 11) * 8;
+      const pr = 1.6 + dj(i * 7 + 3) * 1.6;
+      const pm = new THREE.Mesh(new THREE.CircleGeometry(pr, 12), lam("fieldPatch" + i, () => ({ color: patchCols[i % patchCols.length] })));
+      pm.rotation.x = -Math.PI / 2; pm.rotation.z = dj(i * 11 + 7) * 6;
+      pm.scale.set(1 + dj(i * 3 + 1) * 0.5, 0.7 + dj(i * 5 + 2) * 0.5, 1);
+      pm.position.set(px, D0 + 0.03, pz); pm.receiveShadow = true; R.add(pm);
+    }
+    for (const [nm, x, z, s] of [["grass_large", 176, 80, 1.3], ["grass", 192, 81, 1.1], ["grass_large", 200, 79, 1.2],
+      ["grass", 208, 83, 1.0], ["grass_large", 178, 84, 1.2], ["grass", 196, 85, 1.0], ["grass_large", 212, 80, 1.1]] as const) {
+      const tuft = kitClone(kit, nm as string, s as number);
+      if (tuft) { tuft.position.set(x as number, D0, z as number); tuft.rotation.y = dj(x as number + z as number) * 6; R.add(tuft); }
+    }
+    for (const [fn, fx, fz] of [["flower_yellowA", 174, 82], ["flower_redA", 198, 84], ["flower_purpleA", 206, 78.5],
+      ["flower_yellowA", 188, 85], ["flower_redA", 210, 84.5]] as const) {
+      const fl = kitClone(kit, fn as string, 0.5);
+      if (fl) { fl.position.set(fx as number, D0, fz as number); R.add(fl); }
+    }
+    for (const [nm, x, z, s] of [["plant_bushDetailed", 172, 83, 1.1], ["plant_bush", 204, 86, 1.0]] as const) {
+      const bb = kitClone(kit, nm as string, s as number);
+      if (bb) { bb.position.set(x as number, D0, z as number); bb.rotation.y = dj(x as number + z as number) * 6; R.add(bb); }
+    }
     // ---- B3 street foreground (S9a f1322: bottom ~40% empty cobbles). S9a's hfov is ~28 deg too:
     // only the EAST edge + centre-east (z 43.8-46.8) is in frame — west-side props are out of S9a AND
     // S8b, so all fill goes east: weeds at the cobble edge, pebble clusters, one small cobble puddle
@@ -1105,11 +1168,30 @@ export class World {
         const m = new THREE.Mesh(beamBetween(a, b, th), mat);
         m.castShadow = true; bike.add(m);
       };
+      const Mtread = lam("treadR4", () => ({ color: "#5a4028" })); // warm brown tread blocks (read against the dark tire)
       for (const wx of [-0.45, 0.45]) {
         const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.05, 10, 28), Mrubber);
         wheel.position.set(wx, 0.32, 0); wheel.castShadow = true; bike.add(wheel);
         const hubGeo = new THREE.CylinderGeometry(0.045, 0.045, 0.12, 10); hubGeo.rotateX(Math.PI / 2);
         const hub = new THREE.Mesh(hubGeo, M.steel); hub.position.set(wx, 0.32, 0); bike.add(hub);
+        // R4 §8 #9 (LOW): the wheels were plain dark tori — from S4a the front wheel fills ~30% of
+        // the bottom-left as a detail-less ring. Spokes + steel rim + tread blocks, all in the wheel
+        // plane (so they read from the S/SW street cameras exactly as the torus does). The bike's
+        // position/size are UNCHANGED, so S9a/S9b framing is untouched.
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.018, 8, 28), M.steel);
+        rim.position.set(wx, 0.32, 0); bike.add(rim);
+        for (let s = 0; s < 6; s++) { // 6 spokes, hub -> rim, in the wheel plane
+          const a = (s / 6) * Math.PI * 2;
+          const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.24, 0.01), M.steel);
+          spoke.position.set(wx + 0.15 * Math.sin(a), 0.32 + 0.15 * Math.cos(a), 0);
+          spoke.rotation.z = -a; bike.add(spoke);
+        }
+        for (let s = 0; s < 10; s++) { // tread blocks around the outer circumference, slightly proud
+          const a = (s / 10) * Math.PI * 2;
+          const tb = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.03, 0.07), Mtread);
+          tb.position.set(wx + 0.375 * Math.sin(a), 0.32 + 0.375 * Math.cos(a), 0);
+          tb.rotation.z = -a; tb.castShadow = true; bike.add(tb);
+        }
       }
       // diamond frame: rear hub / front hub -> bottom bracket -> seat top / head tube -> hubs
       tube(V(-0.45, 0.32, 0), V(-0.02, 0.3, 0), 0.045, MdoorIron); // chain stay
