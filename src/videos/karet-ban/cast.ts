@@ -352,9 +352,9 @@ const barrelWood9c = (p: Pen, x0: number, y0: number, w: number, h: number, base
 };
 /** peti kayu dicat (tata letak 3 peti SAMA seperti fxCrates — posisi/ukuran kartu tak berubah) */
 export const fxCratesWood = (p: Pen) => {
-  crateWood9c(p, 18, 200, 178, 178, "#d21f2b", 201);
-  crateWood9c(p, 204, 210, 178, 168, "#1455d9", 202);
-  crateWood9c(p, 108, 22, 184, 172, "#ffc400", 203);
+  crateWood9c(p, 18, 200, 178, 178, "#b0402a", 201);
+  crateWood9c(p, 204, 210, 178, 168, "#2f5f8f", 202);
+  crateWood9c(p, 108, 22, 184, 172, "#d9a521", 203);
   // stensil maker-mark di peti kuning atas: cincin krem + tetes karet (cap, bukan teks)
   p.arc(200, 108, 26, 26, 0, 360, 5, "#f5efe0");
   p.ell(200, 108, 10, 14, "#f5efe0", 0);
@@ -365,15 +365,15 @@ export const fxCratesWood = (p: Pen) => {
 };
 /** tong kayu dicat (tata letak 3 tong SAMA seperti fxBarrels — posisi/ukuran kartu tak berubah) */
 export const fxBarrelsWood = (p: Pen) => {
-  barrelWood9c(p, 28, 52, 96, 218, "#d21f2b", 301);
-  barrelWood9c(p, 132, 30, 106, 248, "#1455d9", 302);
-  barrelWood9c(p, 246, 58, 92, 208, "#ffc400", 303);
+  barrelWood9c(p, 28, 52, 96, 218, "#b0402a", 301);
+  barrelWood9c(p, 132, 30, 106, 248, "#2f5f8f", 302);
+  barrelWood9c(p, 246, 58, 92, 208, "#d9a521", 303);
 };
 /** SATU tong hijau (prop baru R9C D1d-70, 0.7x0.58): hijau = keluarga hue ke-4 di klaster tong
  *  (merah/biru/kuning sudah ada) supaya gain colorful per area maksimal; tong dicat hijau masuk
  *  akal di bengkel (cat + shutter hijau di fasad yang sama). */
 export const fxBarrelOneWood = (p: Pen) => {
-  barrelWood9c(p, 30, 18, 300, 264, "#0a9d4d", 401);
+  barrelWood9c(p, 30, 18, 300, 264, "#4a8a55", 401);
 };
 
 // ---------------- crowd by shot ----------------
