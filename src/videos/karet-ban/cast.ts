@@ -7,7 +7,7 @@ import * as THREE from "three";
 import {
   Pen, bodyFront, bodySide, GOODYEAR, MRS_GOODYEAR, HELPER, KID, townsfolk,
   fxBurst, fxStars, fxCreak, fxRing, fxBlob, fxShadow, fxContact,
-  fxRubber, fxRubberDrip, fxRubberLift, fxSulfur, fxFlame, fxPour, fxMolten, fxWheel, fxCross, fxCoin, fxSplash,
+  fxRubber, fxRubberDrip, fxRubberLift, fxPressPatch, fxHandOnTire, fxSulfur, fxFlame, fxPour, fxMolten, fxWheel, fxCross, fxCoin, fxSplash,
   Outfit, Expr, FrontOpts, SideOpts,
 } from "./toon";
 import {
@@ -359,7 +359,21 @@ export const stage = (id: number, t: number, b: BridgeState, cam: CamInfo): Stag
     // (sy 0.57 ~= tangan 0.56), 0.05 m di depan permukaan. Ujung-timur blob (x 5.30) di atas
     // muka ban; ujung-baratnya sedekat mungkin ke tangan (gap tangan-blob 0.067 sx — batas rig).
     if (t >= 44.83 && t < 46.33) {
-      out.fx.push({ key: "rubber-press", cw: 300, ch: 300, draw: fxRubber, x: 5.05, y: D0 + 0.78, z: 48.32, w: 0.5, h: 0.3 });
+      // R6c: draw fxRubber -> fxPressPatch (toon.ts): the fxRubber disc + 3 amber pits read as
+      // a CAKE in f1360/f1381; the patch is now an irregular wobbly shape with NO dots, tilted
+      // to the sidewall curve. Anchor/size/time TETAP (A4 R5) — only the drawing changed.
+      // cw/ch 300x300 -> 300x180 (aspect = card 0.5x0.3, no squash). fxRubber itself untouched.
+      out.fx.push({ key: "rubber-press", cw: 300, ch: 180, draw: fxPressPatch, x: 5.05, y: D0 + 0.78, z: 48.32, w: 0.5, h: 0.3 });
+      // R6c: hand-on-tire — the pressing hand DRAWN (rig stand() can never put the model's hand
+      // on the patch: A4 grid 385 combos, gap 0.067 sx). Palm = canvas centre = patch centre;
+      // forearm leaves the card's right edge toward the model's hand. Anchor x/y = press centre,
+      // z 48.29 (0.03 m in front of the press so the hand wins the depth test; parallax 5.5 px).
+      // Verified v2-work/solve-r6c.mjs ALL PASS: palm-press gap 5.5/5.6 px, arm-tip vs model hand
+      // 5.9/10.0 px, palm ~30 px = 0.36x face width, fingertips inside the press, f1360+f1381.
+      // Same time-gate as Goodyear S9b (appears/vanishes with him, hidden by the f1345/f1390 cuts).
+      // Card spans sx [0.10, 0.37] — the DUNLOP label (sx 0.15) sits inside that span, but the
+      // drawing keeps canvas x < 170 EMPTY (label falls at canvas x ~88), so it is never covered.
+      out.fx.push({ key: "hand-on-tire", cw: 440, ch: 136, draw: fxHandOnTire, x: 5.05, y: D0 + 0.78, z: 48.29, w: 1.1, h: 0.34 });
     }
     if (t >= 48.17 && t < 50.24) {
       out.fx.push({ key: "flame-vulcan", cw: 300, ch: 400, draw: (p) => fxFlame(p, t), x: 3.2, y: D0 + 1.0, z: 52.5, w: 0.65, h: 0.87 });

@@ -33,13 +33,22 @@ const lamOf = new Map<string, THREE.MeshLambertMaterial>();
 const GREENS = ["#6f8a4a", "#5f7c42", "#7d9155"];
 const RECOLOR: Record<string, string> = { grass: "#7d9155", leafsDark: "#556f3a", woodBark: "#8a5a3c", woodInner: "#e8cfa4", wood: "#a8724a",
   woodDark: "#7a4f33", dirt: "#8a6a4a", stone: "#b7b4ad" };
-/** Kenney GLB materials -> Lambert, so the whole world shares one lighting model */
+/** Kenney GLB materials -> Lambert, so the whole world shares one lighting model.
+ *  R6a — kit leaf/grass materials (grass, leafsGreen, leafsDark) get liftK=0 + a green emissive
+ *  floor, same class as the R5 grove leafVarMat fix: with liftK=1 the blue day lift
+ *  (0.05,0.06,0.11) is added flat to every shaded face and swamps dark-green albedo, so
+ *  grass blades read grey-blue — the ~40% slab hiding the payoff tire in f1700-1702.
+ *  Wood/dirt/stone keep liftK=1 (not blue-grey; out of R6a scope). */
+const LEAF_MATS = new Set(["grass", "leafsGreen", "leafsDark"]);
 const toLambert = (m: THREE.Material) => {
   let l = lamOf.get(m.uuid);
   if (!l) {
     const s = m as THREE.MeshStandardMaterial;
     const col = m.name === "leafsGreen" ? GREENS[lamOf.size % 3] : RECOLOR[m.name];
-    l = twoTone(new THREE.MeshLambertMaterial({ color: col ? new THREE.Color(col) : s.color?.clone() ?? new THREE.Color("#ffffff"), map: s.map ?? null, side: s.side, alphaTest: s.alphaTest }));
+    const leaf = LEAF_MATS.has(m.name);
+    const lm = new THREE.MeshLambertMaterial({ color: col ? new THREE.Color(col) : s.color?.clone() ?? new THREE.Color("#ffffff"), map: s.map ?? null, side: s.side, alphaTest: s.alphaTest });
+    if (leaf) { lm.emissive = new THREE.Color("#2e5c17"); lm.emissiveIntensity = 0.55; } // grove-class green floor
+    l = twoTone(lm, leaf ? 0 : 1);
     lamOf.set(m.uuid, l);
   }
   return l;

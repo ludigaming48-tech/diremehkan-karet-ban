@@ -1173,10 +1173,20 @@ export class World {
     }
     // R5 §8 #1d — big tufts + bushes in the same near strip (scale 1.7-2.0, not the 1.0-1.2
     // of B2/B5): vertical accents the S1 cameras actually resolve at 10-20 m.
-    for (const [nm, x, z, s] of [["grass_large", 174, 68, 1.9], ["grass_large", 198, 72, 1.7], ["grass", 210, 76, 2.0]] as const) {
+    // R6a — (174,68,1.9) PINDAH ke (188,68,1.2): 1,80 m dari lensa S10c (172,5, D0+2,4, 67,0),
+    // tepat di garis lensa->ban (175,2, D0+0,48, 71,2) — bilahnya menutupi ban payoff di f1700-1702
+    // (regresi kritis R5; R4 f1701 ban terbaca sempurna). Baru: 15,5 m dari lensa S10c, di LUAR
+    // frame S10c (kanan) + di LUAR frame S1b; di S1a tetap aksen kanan 14,3 m (peran B6 terjaga,
+    // 10-20 m) + di S10b mid-ground 24 m. (198,72) 1,7 + (210,76) 2,0 DIAUDIT: di luar frame
+    // S10c (kanan, 26/38,6 m), jauh dari semua lensa — TIDAK diubah.
+    for (const [nm, x, z, s] of [["grass_large", 188, 68, 1.2], ["grass_large", 198, 72, 1.7], ["grass", 210, 76, 2.0]] as const) {
       const tuft = kitClone(kit, nm as string, s as number);
       if (tuft) { tuft.position.set(x as number, D0, z as number); tuft.rotation.y = dj(x as number + z as number) * 6; R.add(tuft); }
     }
+    // R6a AUDIT (tidak diubah): (170,78) 1,8 — di luar frame S10c (kiri, 11,3 m dari lensa),
+    // di luar S1a/S1b; di S10b hanya ujung kiri frame f1660 (tepi ~0,9 m, surut selama glide),
+    // 21,9 m dari lensa — BUKAN pelanggaran foreground (aturan: >1 m dalam 3 m lensa).
+    // (212,72) 1,8 — jauh timur, di luar S1a, tepi-kanan-jauh S10b (44 m). Keduanya dibiarkan.
     for (const [x, z, v, seed] of [[170, 78, 1, 11], [212, 72, 2, 12]] as const) {
       const gb = kitClone(kit, "plant_bushLarge", 1.8);
       if (gb) { gb.position.set(x as number, D0, z as number); gb.rotation.y = dj(x as number) * 6; R.add(gb); }

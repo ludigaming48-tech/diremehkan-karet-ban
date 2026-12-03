@@ -1011,6 +1011,87 @@ export const fxRubber = (p: Pen) => {
   p.ell(140, 118, 12, 7, "#ffe9b8", 0);
   p.ell(120, 178, 14, 9, "#4a2c14", 0); p.ell(185, 185, 12, 8, "#4a2c14", 0); p.ell(168, 132, 9, 6, "#4a2c14", 0); // amber pits
 };
+/** a pressed rubber PATCH on the tyre sidewall, 300 x 180 canvas (aspect = the 0.5 x 0.3 card,
+ *  so nothing is squashed). R6c §8 #2: the old press card drew fxRubber here and read as a CAKE
+ *  in f1360/f1381 — a symmetric disc + exactly 3 dark pits. This is a different object: an
+ *  IRREGULAR wobbly patch (16-pt outline, +/-20% wobble, east end pinched to a taper, west end
+ *  blunt), long axis tilted -12 deg to follow the sidewall curve, warm rubber colours from the
+ *  fxRubber family, ONE narrow horizontal gloss streak on the upper edge + two thin pressed
+ *  creases along the long axis + a darker contact edge at the bottom. ZERO dots, ZERO pits,
+ *  ZERO symmetric ellipses for the body — nothing round to read as a cake. Same anchor/size/
+ *  time as the old press card (cast.ts "rubber-press", (5.05, D0+0.78, 48.32), 0.5 x 0.3,
+ *  t 44.83-46.33); the fix is entirely INSIDE the canvas. */
+export const fxPressPatch = (p: Pen) => {
+  const CX = 150, CY = 90, ROT = -12 * Math.PI / 180, c = Math.cos(ROT), s = Math.sin(ROT);
+  const rotPt = ([x, y]: [number, number]): [number, number] => [CX + (x - CX) * c - (y - CY) * s, CY + (x - CX) * s + (y - CY) * c];
+  const outline = (rx: number, ry: number, dy: number, sc = 1): [number, number][] => {
+    const pts: [number, number][] = [];
+    for (let i = 0; i < 24; i++) { // R6c-raster2: 16 pts read as a faceted slab — 24 pts smooth the edge
+      const a = (i / 24) * Math.PI * 2;
+      const wob = 1 + 0.13 * Math.sin(i * 2.3 + 0.7) + 0.07 * Math.sin(i * 4.1 + 2.0); // +/-20% wobble (fxMolten pattern) — never a disc
+      const pinch = 1 - 0.45 * Math.max(0, Math.cos(a)) ** 3; // east end pinched to a taper (the end by Goodyear's hand)
+      pts.push(rotPt([CX + rx * wob * Math.cos(a) * sc, CY + dy + ry * wob * Math.sin(a) * sc * pinch]));
+    }
+    return pts;
+  };
+  // R6c-raster: rim rx 134 sampled to canvas x 308.7 (>300 — east tip sliced by the canvas
+  // edge). Shrunk so the worst-case wobble (x1.20) + -12 deg rotation stays inside 300x180.
+  p.poly(outline(108, 50, 4, 1.04), "#3a2410", 0); // dark rim (slightly larger, offset down)
+  p.poly(outline(104, 48, 0), "#7a4a22", 0); // warm amber-rubber body
+  p.poly(outline(88, 38, -8, 0.82), "#8f5a28", 0); // warmer crown, offset up (sunlit side)
+  // ONE NARROW gloss streak along the upper edge (thin flat ellipse, tilted with the patch).
+  // R6c-raster2: rx 92 read as a giant pale blade across the patch — now 55x4, a slit of light.
+  p.ell(150, 56, 55, 4, "#f7d9a0", 0, 0, 360, -12);
+  // two thin pressed creases along the long axis (finger pressure ridges — strokes, never dots)
+  p.stroke([[48, 96], [150, 104], [252, 92]], 4, "#4a2c14");
+  p.stroke([[66, 118], [150, 124], [234, 114]], 3, "#4a2c14");
+  // darker contact edge where the patch meets the tyre (bottom arc only)
+  p.arc(150, 90, 100, 42, 20, 160, 4, "#2e1c0c");
+};
+/** a hand PRESSING the patch, 440 x 136 canvas (aspect = the 1.1 x 0.34 card). R6c §8 #2:
+ *  the rig stand() can never put the model's hand on the patch (A4: 385 combos, gap 0.067 sx),
+ *  so the pressing hand is DRAWN: back of Goodyear's hand (skin #ffe2c2, his SKIN default),
+ *  palm dead-centre of the canvas, 4 fingers pressing DOWN over the patch's lower half, thumb
+ *  on the upper-left of the palm, wrist + forearm leaving the RIGHT edge toward the model's
+ *  hand, jacket cuff (#3a3f4a, Goodyear's jacket) at the right edge covering the join.
+ *  HARD RULE — canvas x < 170 stays EMPTY: the DUNLOP label (sx 0.151) falls at canvas x ~88
+ *  inside this card's span, and any pixel there would cover it. Palm 46 px wide on canvas =
+ *  0.115 m in world = ~30 px on screen = ~1/3 of Goodyear's face width (solve-r6c.mjs).
+ *  Nails are small pale ellipses at the fingertips (never dots); no p.dot anywhere here. */
+export const fxHandOnTire = (p: Pen) => {
+  const SKIN = "#ffe2c2", SH = "#e8b98f", CR = "#c98d5f";
+  // forearm: tapered band from the wrist (x 242) to the right edge (x 440), centreline y ~57
+  p.poly([[242, 46], [440, 36], [440, 80], [242, 76]], SKIN, 2);
+  p.stroke([[248, 48], [436, 40]], 3, SH); // top edge shading on the forearm
+  // jacket cuff covering the join at the right edge (forearm exits the canvas into the model's arm)
+  p.poly([[392, 34], [440, 32], [440, 82], [392, 80]], "#3a3f4a", 2);
+  p.stroke([[394, 40], [438, 38]], 3, "#5a606e"); // cuff top edge
+  p.ell(416, 58, 7, 5, "#e8c45a", 0); // one jacket button (Goodyear's buttons colour)
+  // thumb: short tapered limb on the upper-left of the palm, angled down-left.
+  // R6c-raster2: the old thumb floated detached (8 px gap to the palm) with an oversized
+  // thumbnail blob — now it OVERLAPS the palm's left edge and the nail is smaller.
+  p.poly([[206, 64], [216, 56], [198, 88], [190, 98], [182, 90], [194, 60]], SKIN, 2);
+  p.ell(185, 93, 5, 4, "#f7e8d8", 0, 0, 360, -40); // thumbnail
+  // palm: rounded block, centre (220, 62) — the canvas centre, i.e. the patch centre in world
+  p.poly([[200, 44], [222, 36], [240, 44], [244, 66], [238, 90], [216, 94], [198, 88], [194, 62]], SKIN, 2);
+  p.ell(232, 78, 12, 8, SH, 0); // heel shading, lower-right of the palm
+  p.stroke([[204, 52], [220, 48], [236, 52]], 2, CR); // knuckle line across the palm top
+  // 4 fingers pressing DOWN: tapered polys, fanned, staggered lengths (middle longest).
+  // Knuckles y ~88, tips y 114-126 — tips stay inside the patch's lower half on screen.
+  const fingers: [[number, number], [number, number], [number, number], [number, number], number][] = [
+    [[198, 86], [208, 86], [204, 120], [196, 120], 120], // index
+    [[210, 88], [220, 88], [218, 126], [210, 126], 126], // middle (longest)
+    [[222, 88], [232, 88], [232, 124], [224, 124], 124], // ring
+    [[234, 86], [242, 86], [244, 114], [238, 114], 114], // pinky
+  ];
+  for (const [a, b, d, e, tipY] of fingers) {
+    p.poly([a, b, d, e], SKIN, 2);
+    const mx = (a[0] + b[0]) / 2, tx = (d[0] + e[0]) / 2;
+    p.stroke([[mx - 3, 92], [tx - 3, tipY - 8]], 2, CR); // finger crease
+    p.ell(tx, tipY - 6, 3, 4.5, "#f7e8d8", 0); // nail (pale ellipse, not a dot) — R6c-raster2: was 4x6, read as white pills
+    p.arc(tx, tipY - 1, 6, 4, 0, 180, 2, SH); // pressed-contact shading under the fingertip
+  }
+};
 /** a falling rubber droplet on a 300 x 300 canvas: tall teardrop, pointed top + round bulb + gloss streak.
  *  B2 §8: for the S1 drip card (cast.ts "rubber-drip", 0.28 x 0.55) — a teardrop can never read as a person:
  *  no head/body split, no legs. A2 wiring: draw: fxRubberDrip on the rubber-drip fx (cast.ts); until then the
