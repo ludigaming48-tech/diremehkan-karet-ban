@@ -178,7 +178,9 @@ export class World {
     // (h x 0.65-1.35). Positions (x,z) are UNCHANGED from the kit trees they replace, so BG
     // landmarks + sightlines do not move. Lobes use leafVarMat (R5: liftK=0 + green emissive).
     // Defined up here (like dressTree) because the field-dressing loops below call it before the
-    // grove section runs; dj() is resolved at CALL time (first call is after dj is defined).
+    // grove section runs. WARNING (R5 TDZ, run 47028993830 gagal): groveTree memanggil dj() di
+    // baris pertamanya — `dj` HARUS sudah terinisialisasi saat call pertama (:379), BUKAN hanya
+    // "di-resolve saat call". const dj di-hoist ke atas blok coneRow; JANGAN pindahkan ke bawah call site.
     const groveTree = (x: number, z: number, h0: number, v: number, wide: number, seed: number, y = D0) => {
       const h = h0 * (0.65 + 0.7 * dj(seed + 1)); // dramatic height variation: 0.65-1.35x
       const g = new THREE.Group();
@@ -373,13 +375,17 @@ export class World {
       o.rotation.y = (i * 7 + j * 3) % 6;
       this.fieldBushes.push(o); R.add(o);
     }
+    // R5 FIX (TDZ — run R5 47028993830 gagal: "Cannot access 'dj' before initialization"):
+    // `dj` HARUS didefinisikan SEBELUM pemanggilan groveTree pertama (:379) — groveTree memanggil
+    // dj() di baris pertamanya, dan const dj dulu berdiri di :382 (SETELAH call pertama).
+    const dj = (n: number) => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); };
     // R5: kit tree_cone -> groveTree (cone form): the stacked-disc kit cones read as blue-grey
     // pancakes in S1 (f61 left edge). Same positions/heights, no kit clone behind.
     const coneRow: [number, number][] = [[152, 94], [164, 94], [176, 94], [188, 94], [200, 94], [144, 46], [208, 46]];
     coneRow.forEach(([x, z], i) => groveTree(x, z, 6, i % 3, 0.9, 3 * i + 2)); // seed%3==2 -> cone form; trees, not potato plants: they stay in shot 9
     // ---- field dressing (realism pass, Dec 2026): the 27 s frame was empty flat green + lollipops. Deterministic
     // jitter so every render matches. Hedgerow trees/bushes stay in shot 9 (only the potato bushes are looted).
-    const dj = (n: number) => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); };
+    // (const dj di-hoist ke atas blok coneRow — R5 FIX TDZ; JANGAN kembalikan ke sini, render akan crash.)
     // cypress row along the field's east edge (frames the S6 wide) — B3: height spread widened
     // (5-7.5 -> 5-9.5) + narrow x/z scale so no two cypresses share a silhouette.
     // R5: cypress row -> groveTree (cone form, same positions/heights): kit cones read blue-grey
