@@ -1047,7 +1047,10 @@ export const fxRubberLift = (p: Pen) => {
     const L = Math.hypot(dx, dy) || 1;
     return [-dy / L, dx / L];
   };
-  const th = (s: number) => 2 + 11 * Math.sin(Math.PI * s) ** 0.8; // half-thickness: 2 at ends, 13 at belly
+  // R5 §8 #3 — STRETCHED rubber, not a rod: the R4 formula (2 + 11*sin(πs)^0.8) was THICKEST
+  // in the middle (13 px) and thin at the ends — a golden bar. Real pulled rubber is the
+  // opposite: thin where it stretches (middle, 5 px), thick where it grips + drips (ends, 13 px).
+  const th = (s: number) => 5 + 8 * Math.abs(2 * s - 1) ** 1.5; // half-thickness: 5 at belly, 13 at ends
   const band = (dy: number, scale: number): [number, number][] => {
     const top: [number, number][] = [], bot: [number, number][] = [];
     for (let i = 0; i <= 10; i++) {
@@ -1057,9 +1060,19 @@ export const fxRubberLift = (p: Pen) => {
     }
     return [...top, ...bot.reverse()];
   };
+  const bandSeg = (s0: number, s1: number, dy: number, scale: number): [number, number][] => {
+    const top: [number, number][] = [], bot: [number, number][] = [];
+    for (let i = 0; i <= 8; i++) {
+      const s = s0 + ((s1 - s0) * i) / 8, t = th(s) * scale, [cx, cy] = C(s), [nx, ny] = N(s);
+      top.push([cx + nx * t, cy + dy + ny * t]);
+      bot.push([cx - nx * t, cy + dy - ny * t]);
+    }
+    return [...top, ...bot.reverse()];
+  };
   p.poly(band(5, 1.15), "#3a2410", 0); // dark under-edge, offset down so it peeks below the amber
   p.poly(band(0, 1), "#b07a35", 0); // bright amber body
   p.poly(band(-4, 0.55), "#e8a94e", 0); // warm top face (upper half of the band)
+  p.poly(bandSeg(0.3, 0.7, -4, 0.5), "#f2c063", 0); // R5: bright amber belly — the stretched middle catches the light (bright centre, dark ends)
   // gloss line along the top edge of the arc
   const gl: [number, number][] = [];
   for (let i = 0; i <= 8; i++) {
@@ -1070,8 +1083,12 @@ export const fxRubberLift = (p: Pen) => {
   // drip bulb at the FAR end (the pulled end drips) + grip bulb at Goodyear's hand: both ends visible
   p.ell(18, 262, 10, 13, "#7a4a22", 0);
   p.ell(15, 258, 4, 6, "#ffe9b8", 0);
-  p.ell(282, 90, 11, 9, "#7a4a22", 0);
-  p.ell(279, 86, 4, 3, "#ffe9b8", 0);
+  // R5: far drip bulb MUCH bigger (11x9 -> 18x15) + a small drop falling off it — the far end
+  // is where the rubber drips, so it must read as a drip, not a dot.
+  p.ell(282, 90, 18, 15, "#7a4a22", 0);
+  p.ell(276, 84, 6, 5, "#ffe9b8", 0);
+  p.line([[282, 102], [282, 116]], "#7a4a22", 6, false);
+  p.ell(282, 124, 7, 9, "#7a4a22", 0);
 };
 /** a falling pour stream on a 300 x 400 canvas (tall): a thin wobbling amber-yellow stream with a
  *  source blob at the top, a gloss line down its centre, and three detached droplets falling below
@@ -1115,33 +1132,35 @@ export const fxPour = (p: Pen, t: number) => {
 /** molten rubber on the hot stove, 300 x 300 canvas: an ELONGATED wobbly puddle — wider than tall
  *  (236 x 84 px), darker than raw rubber (#5e3a17 body, #7a4a22 crown), ONE thin horizontal gloss
  *  streak, a bright rim on the sunlit upper edge, and ONE droplet falling from the right edge.
- *  R4 §8 #6: the B4 version was a 14-point symmetric amoeba with 2 pale oval gloss spots + 2 dark
- *  swirl arcs — f1471 read it as a brown 5-pointed STAR with 2 pale eyes. The wobble here is a
- *  gentle ±8% on an ellipse (never a star), the gloss is ONE thin horizontal streak (never oval
- *  spots), and there are NO swirl arcs. Same signature (p) — cast.ts "rubber-molten"
- *  (2.95, D0+1.22, 52.2, w 0.6 h 0.35) unchanged. */
+ *  R5 §8 #2: the R4 puddle sat in the MIDDLE of the canvas (centre y 158) while the card's
+ *  bottom (y 204-300) was empty — the puddle's lower edge floated ~0.1 m above the plate, and
+ *  f1471 read it as a plate/bread disc. The puddle now sits at the BOTTOM of the canvas
+ *  (centre y 232, bottom edge y ~262, 38 px from the card's bottom edge = the plate's front
+ *  edge), flatter (ry 30) + wobble ±20% (was ±8%) + a WIDE gloss streak + ONE BIG droplet
+ *  falling off the puddle's lower-right edge to the card's bottom edge. Anchor unchanged
+ *  (2.95, D0+1.22, 52.2, w 0.6 h 0.35) — the fix is entirely INSIDE the canvas. */
 export const fxMolten = (p: Pen) => {
   const puddle = (rx: number, ry: number, dy: number): [number, number][] => {
     const pts: [number, number][] = [];
     for (let i = 0; i < 16; i++) {
       const a = (i / 16) * Math.PI * 2;
-      const wob = 1 + 0.05 * Math.sin(i * 2.3 + 0.7) + 0.03 * Math.sin(i * 4.1 + 2.0);
-      pts.push([150 + rx * wob * Math.cos(a), 158 + dy + ry * wob * Math.sin(a)]);
+      const wob = 1 + 0.13 * Math.sin(i * 2.3 + 0.7) + 0.07 * Math.sin(i * 4.1 + 2.0); // R5: ±20% wobble (was ±8%) — a very irregular edge, never a disc
+      pts.push([150 + rx * wob * Math.cos(a), 232 + dy + ry * wob * Math.sin(a)]); // R5: centre y 232 — puddle sits at the card's bottom edge, ON the plate
     }
     return pts;
   };
-  p.poly(puddle(124, 46, 4), "#2e1c0c", 0); // dark rim (slightly larger, offset down)
-  p.poly(puddle(118, 42, 0), "#5e3a17", 0); // dark amber body — darker than raw rubber
-  p.poly(puddle(86, 26, -12), "#7a4a22", 0); // warmer crown, offset up (sunlit side)
-  // ONE thin horizontal gloss streak: wet, molten surface (was: 2 pale oval spots = "eyes")
-  p.ell(128, 138, 26, 3, "#f7d9a0", 0, 0, 360, -4);
-  // ONE droplet falling from the right edge (it is MELTING, not sitting): the trail starts at the
-  // puddle's lower-right edge (x 243 -> y ~192 on the rim ellipse) and the bulb hangs below it
-  p.line([[243, 190], [243, 206]], "#5e3a17", 6, false);
-  p.ell(243, 216, 9, 12, "#5e3a17", 0);
-  p.ell(240, 212, 3, 5, "#f7d9a0", 0);
+  p.poly(puddle(132, 30, 4), "#2e1c0c", 0); // dark rim (slightly larger, offset down)
+  p.poly(puddle(126, 27, 0), "#5e3a17", 0); // dark amber body — darker than raw rubber
+  p.poly(puddle(100, 18, -8), "#7a4a22", 0); // warmer crown, offset up (sunlit side)
+  // ONE WIDE gloss streak across the puddle (was: a 26x3 oval = a pale eye)
+  p.ell(140, 216, 100, 12, "#f7d9a0", 0, 0, 360, -2);
+  // ONE BIG droplet falling from the puddle's lower-right edge (x 210 -> bottom y ~259 on the
+  // rim ellipse) down to the card's bottom edge (the plate's front edge): the trail + a 13x9 bulb
+  p.line([[210, 258], [210, 276]], "#5e3a17", 8, false);
+  p.ell(210, 284, 13, 9, "#5e3a17", 0);
+  p.ell(206, 280, 4, 5, "#f7d9a0", 0);
   // bright rim on the sunlit upper edge (hard highlight = molten sheen)
-  p.arc(150, 158, 108, 38, 200, 330, 5, "#e8a94e");
+  p.arc(150, 232, 118, 26, 200, 330, 5, "#e8a94e");
 };
 /** sulfur chunks on a 300 x 300 canvas: sharp yellow crystals (belerang — the yellow that changes everything) */
 export const fxSulfur = (p: Pen) => {
@@ -1196,11 +1215,19 @@ export const fxFlame = (p: Pen, t: number) => {
   }
 };
 /** a bicycle wheel / tire on a 400 x 400 canvas: black tire ring, grey rim, spokes, hub.
- *  It stands in for the pneumatic tire Goodyear did NOT invent (Dunlop 1888) — shot 9 pairs it with fxCross. */
+ *  It stands in for the pneumatic tire Goodyear did NOT invent (Dunlop 1888) — shot 9 pairs it with fxCross.
+ *  R5 §8 #5 — the 0.34 m of wheel visible in f1320 read as a black disc + a red X (a prohibition
+ *  sign), because the tire had no tread and the rim was mid-grey. TREAD: 12 raised blocks around
+ *  the tire's outer edge (lighter rubber, tangential) + a BRIGHTER rim (#8a8a8a -> #b0b0b0) so the
+ *  visible sliver reads as a WHEEL. The X itself is fxCross (cast.ts, story beat) — NOT removed. */
 export const fxWheel = (p: Pen) => {
   p.ell(200, 200, 175, 175, "#1d1b22", 10); // tire
+  for (let i = 0; i < 12; i++) { // tread blocks straddling the tire's outer edge (r 175)
+    const a = rad(i * 30 + 15);
+    p.ell(200 + 178 * Math.cos(a), 200 + 178 * Math.sin(a), 22, 12, "#3a3330", 0, 0, 360, i * 30 + 105);
+  }
   p.ell(200, 200, 140, 140, "#f6f1e6", 8); // rim outer
-  p.ell(200, 200, 128, 128, "#8a8a8a", 0); // rim
+  p.ell(200, 200, 128, 128, "#b0b0b0", 0); // rim (R5: brighter — was #8a8a8a)
   for (let i = 0; i < 12; i++) {
     const a = rad(i * 30);
     p.stroke([[200 + 18 * Math.cos(a), 200 + 18 * Math.sin(a)], [200 + 122 * Math.cos(a), 200 + 122 * Math.sin(a)]], 5, "#5a5a5a");

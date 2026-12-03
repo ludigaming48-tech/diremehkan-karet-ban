@@ -849,15 +849,17 @@ export const cloudHD = (seed: number, pal = CLOUD_DAY) => ctex(`cloudHD_${pal.li
   // R4: the B4 dark bottom rim + the flat 24 px bottom cut are what make the clouds read as
   // hard-edged white blobs (R3 f61/f241). The rim layer is REMOVED (it drew a hard dark line under
   // every cloud) and the bottom mask is a LONG soft fade (160 px) so the underside dissolves
-  // instead of cutting flat. The silhouette itself is deepened (dim 0.82) so the shaded underside
-  // reads clearly against the bright crown — volume, not a flat white blob.
-  layer(0, 0, 1.0, dim(pal.shade, 0.82), 6); // silhouette in a DEEPER underside tone
-  layer(-0.04, -0.12, 0.9, pal.mid, 8);   // mid band
+  // instead of cutting flat. R5: the silhouette is LIGHTENED (dim 0.82 -> 0.70) so the shaded
+  // underside reads as visible blue-grey shadow, not a black mass; the mid band sits closer to
+  // the silhouette (dy -0.12 -> -0.08) so the shadow band is wider; the bottom fade is SHORTER
+  // (base-70 -> base+40) so the shadowed underside stays visible instead of dissolving early.
+  layer(0, 0, 1.0, dim(pal.shade, 0.70), 6); // silhouette in a visible blue-grey underside tone
+  layer(-0.04, -0.08, 0.9, pal.mid, 8);   // mid band
   layer(-0.1, -0.26, 0.72, pal.lit, 10);  // sunlit crown, offset up-left
   layer(-0.14, -0.34, 0.5, pal.lit, 4);   // B3: bright cores — crisp internal edges, cloud reads graded not flat
   layer(-0.1, -0.3, 0.68, pal.lit, 2);    // B4: crisp sunlit top rim (thin, low blur = hard upper edge)
   g.globalCompositeOperation = "destination-in"; // long soft bottom fade (was a flat 24 px cut)
-  const m = g.createLinearGradient(0, base - 90, 0, base + 70);
+  const m = g.createLinearGradient(0, base - 70, 0, base + 40);
   m.addColorStop(0, "rgba(0,0,0,1)"); m.addColorStop(1, "rgba(0,0,0,0)");
   g.fillStyle = m; g.fillRect(0, 0, W, H);
   g.globalCompositeOperation = "source-over";
@@ -868,10 +870,15 @@ export const cloudHD = (seed: number, pal = CLOUD_DAY) => ctex(`cloudHD_${pal.li
  *  three distinct hues so no two hero canopies match: 0 deep olive, 1 yellow-green, 2 warm gold-olive
  *  (warm/cool variation per surface, not one global saturation). 256x128 = equal px/m on a unit sphere. */
 export const leafVarHD = (v: number) => {
+  // R5 §8 #1b — bases brightened ~1 step/channel: the shade side was reading blue-grey because
+  // the bases were dark enough that the twoTone shade branch (lift 0.05/0.06/0.11, BLUE) dominated
+  // the albedo. (World side: leafVarMat is now twoTone(...,0) + green emissive — this canvas does
+  // the rest.) Belly arcs 14 -> 20 (readable dark-green bottom, not a blue wash), crown arcs
+  // 12 -> 16 (unmistakably green lit crown), knots 14 -> 18 (more internal edge per lobe).
   const P = [
-    { base: "#556f3a", top: "#6b8148", bot: "#42582c" },
-    { base: "#7d9155", top: "#93a866", bot: "#66763f" },
-    { base: "#8a8a46", top: "#a39a58", bot: "#6e6e33" },
+    { base: "#5c7a40", top: "#76904f", bot: "#4a6332" },
+    { base: "#879e5d", top: "#9db370", bot: "#6f8247" },
+    { base: "#94944e", top: "#ada464", bot: "#7a7a3a" },
   ][v % 3];
   return ctex("leafVarHD" + v, 256, 128, (g, r) => {
     const base = new THREE.Color(P.base), top = new THREE.Color(P.top), bot = new THREE.Color(P.bot);
@@ -888,21 +895,21 @@ export const leafVarHD = (v: number) => {
     // B4 — hard edges INSIDE the canopy (R3 grove: strict edges need high-contrast dark/light
     // pairs, not just mid-tone dabs): dark outline arcs along the shaded belly + bright rim arcs
     // along the sunlit crown, both thicker + stronger alpha than the soft dabs above.
-    for (let k = 0; k < 14; k++) {
+    for (let k = 0; k < 20; k++) {
       const x = r() * 256, y = 68 + r() * 52, rad = 6 + r() * 10;
       for (const ox of [-256, 0, 256]) {
-        g.strokeStyle = "rgba(18,52,22,0.5)"; g.lineWidth = 3.5; g.lineCap = "round";
+        g.strokeStyle = "rgba(14,48,18,0.6)"; g.lineWidth = 4; g.lineCap = "round";
         g.beginPath(); g.arc(x + ox, y + rad * 0.6, rad, Math.PI * 1.1, Math.PI * 1.9); g.stroke();
       }
     }
-    for (let k = 0; k < 12; k++) {
+    for (let k = 0; k < 16; k++) {
       const x = r() * 256, y = 6 + r() * 44, rad = 5 + r() * 9;
       for (const ox of [-256, 0, 256]) {
-        g.strokeStyle = "rgba(235,255,180,0.5)"; g.lineWidth = 3; g.lineCap = "round";
+        g.strokeStyle = "rgba(240,255,185,0.55)"; g.lineWidth = 3; g.lineCap = "round";
         g.beginPath(); g.arc(x + ox, y + rad * 0.6, rad, Math.PI * 1.15, Math.PI * 1.85); g.stroke();
       }
     }
-    for (let k = 0; k < 14; k++) { // darker leaf-cluster knots (canopy reads clumped, not one smooth ball)
+    for (let k = 0; k < 18; k++) { // darker leaf-cluster knots (canopy reads clumped, not one smooth ball)
       const x = r() * 256, y = 20 + r() * 90, rad = 6 + r() * 10;
       g.fillStyle = "rgba(30,60,25,0.3)";
       g.beginPath(); g.arc(x, y, rad, 0, TAU); g.fill();

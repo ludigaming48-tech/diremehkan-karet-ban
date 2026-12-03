@@ -336,16 +336,30 @@ export const stage = (id: number, t: number, b: BridgeState, cam: CamInfo): Stag
     stand(cam, t, out, HELP, 1.2, 51.5, "grin");
     stand(cam, t, out, WIFE, -3.5, 51.5, "smile");
   } else if (id === 9) { // DUNLOP 1888: the pneumatic tire arrives decades later ("Ban angin" t 44.84); Goodyear softens at the "tapi" pivot (t 50.24)
-    stand(cam, t, out, G, 3, 49, t < 50.24 ? "stern" : "smile"); // v2: (2,49) -> (3,49)
+    // A4 R5: S9b (t 44.83-46.33 = f1345-f1389) — Goodyear PINDAH ke sisi barat ban (4.1,48.3)
+    // supaya tangan-timurnya (model: +0,25 m) jatuh di sisi blob press di sidewall ban.
+    // Teleport tersembunyi di balik cut f1345/f1390 (pola S10c `pay = t >= 56.44`); ambang
+    // 44.83 (bukan 44.84) supaya staging S9b SUDAH lengkap di frame pertama sub-shot f1345
+    // (t=44.8333) — press muncul 7 ms sebelum kata VO "BAN ANGIN" (44.84), di bawah kuantum
+    // frame, tidak mengubah sinkronisasi. Di luar jendela S9b G tetap (3,49) — S9a/S9c-S9e
+    // tidak berubah. Grid solver: (4.1,48.3) = posisi PALING TIMUR yang lolos semua gate
+    // (oBw clear, oD visible 0.32 m); Gx>=4.3 menutupi titik tepi-barat ban 100% (gate FAIL).
+    const s9b = t >= 44.83 && t < 46.33;
+    stand(cam, t, out, G, s9b ? 4.1 : 3, s9b ? 48.3 : 49, t < 50.24 ? "stern" : "smile"); // v2: (2,49) -> (3,49); A4 R5: S9b -> (4.1,48.3)
     // DUNLOP MEMASANG ban ke sepeda: karakter kedua di samping Goodyear + ban kecil di tangannya
     stand(cam, t, out, { i: 5, o: townsfolk(2), okey: "dunlop" }, 4.6, 49.5, "grin");
     out.fx.push({ key: "wheel-dunlop", cw: 400, ch: 400, draw: fxWheel, x: 4.9, y: D0 + 1.0, z: 49.3, w: 0.55, h: 0.55 });
     out.fx.push({ key: "wheel", cw: 400, ch: 400, draw: fxWheel, x: 6.5, y: D0 + 1.0, z: 47.5, w: 1.1, h: 1.1 });
-    // A2 (§8 #2): S9b (t 44.84-46.33) — tangan MENEKAN ban: gumpalan karet di puncak ban Dunlop
+    // A2 (§8 #2): S9b (t 44.83-46.33) — tangan MENEKAN ban: gumpalan karet di puncak ban Dunlop
     // (5.6,48.6), subjek CU S9b dari utara. S9d (t 48.17-50.24) — VULKANISASI: api + karet meleleh
     // di kompor, subjek CU S9d dari timur (alasan ban bekerja = karet Goodyear yang divulkanisasi).
-    if (t >= 44.84 && t < 46.33) {
-      out.fx.push({ key: "rubber-press", cw: 300, ch: 300, draw: fxRubber, x: 5.6, y: D0 + 1.35, z: 48.6, w: 0.45, h: 0.3 });
+    // A4 R5: press PINDAH dari puncak ban (5.6,D0+1.35,48.6 — MELAYANG 0.4 m di atas ban, R4)
+    // ke sidewall barat (5.05,D0+0.78,48.32), 0.5x0.3 — menempel di muka selatan sidewall,
+    // DI BARAT label DUNLOP (label x 5.34-5.96 — tidak tertutup), setinggi tangan Goodyear
+    // (sy 0.57 ~= tangan 0.56), 0.05 m di depan permukaan. Ujung-timur blob (x 5.30) di atas
+    // muka ban; ujung-baratnya sedekat mungkin ke tangan (gap tangan-blob 0.067 sx — batas rig).
+    if (t >= 44.83 && t < 46.33) {
+      out.fx.push({ key: "rubber-press", cw: 300, ch: 300, draw: fxRubber, x: 5.05, y: D0 + 0.78, z: 48.32, w: 0.5, h: 0.3 });
     }
     if (t >= 48.17 && t < 50.24) {
       out.fx.push({ key: "flame-vulcan", cw: 300, ch: 400, draw: (p) => fxFlame(p, t), x: 3.2, y: D0 + 1.0, z: 52.5, w: 0.65, h: 0.87 });

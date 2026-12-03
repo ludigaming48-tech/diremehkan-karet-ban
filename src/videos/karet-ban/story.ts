@@ -189,7 +189,7 @@ const S7d = (f: number) => dolly([-7.0, D0 + 3.0, 41.0], [-0.2, D0 + 1.8, 51.2],
 // HELP/WIFE di luar frame dari barat — subjek S8 = Goodyear + roda) -> MEDIUM SW on "Tapi ingat" (f 1259):
 // Goodyear + cart + ban Dunlop + roda-X semua terlihat, kamera >=7 m dari ban (koordinasi B)
 const S8a = (f: number) => dolly([-5, D0 + 3, 46.5], [3.5, D0 + 1.5, 48.6], pushK(f, 1173, 0.002), { fov: 44 }); // look geser ke Goodyear: v2 G EDGE-CUT x=0.86
-const S8b = (f: number) => dolly([-4, D0 + 2.2, 39], [3.9, D0 + 1.3, 48.3], pushK(f, 1259, 0.002), { fov: 52 }); // look geser + fov 52: v2 G EDGE-CUT x=0.93; ban tetap <=40%
+const S8b = (f: number) => dolly([-4, D0 + 2.2, 42.5], [3.75, D0 + 1.3, 48.3], pushK(f, 1259, 0.002), { fov: 52 }); // A4 R5: pos utara z 39 -> 42.5 + look 3.9 -> 3.75 — gerobak 15% -> 8%, KARTU WHEEL+X (6.5,47.5) UTUH di frame (sx 0.10, kartu [0.01,0.19], occl CLEAR, visible 1.10 m; dulu 69% tertutup bak + visible 0.34 m). Kopling terbukti solver: dari selatan, CART-OUT <=> wheel setengah-terpotong (tepi-barat bak selalu dalam bentang sudut kartu wheel, selisih 0.4-0.9 derajat) — 8% adalah harga roda+X utuh (koordinator 11:35: X DIPERTAHANKAN, harus terbaca sengaja). G UTUH x~0.88, ban 0.35, dist 10.5 m.
 // shot 9 (Dunlop 1888): RE-STAGE TOTAL (§8 #2, A2) — S9b v2 GAGAL (kamera tenggara (10,39)
 // menembus gerobak: badan Goodyear tersembunyi, sepeda tak terlihat, ban setengah tertutup;
 // terbukti stills f1381 + f1441). S9b lama DIHAPUS. Kunci baru (semua CUT di kata VO):
@@ -215,8 +215,8 @@ const S8b = (f: number) => dolly([-4, D0 + 2.2, 39], [3.9, D0 + 1.3, 48.3], push
 // tepi atas cakram) — BUKAN menusuk; VERIFIKASI DI STILLS f1471, fallback kamera barat (0.5,50.5).) ->
 // S9e DIAGRAM-AS-WORLD (f1507 "TAPI TANPA KARET GOODYEAR...": papan BELERANG+PANAS+LENTUR
 // sebagai subjek, 90% lebar frame, TANPA tokoh menutupi teks).
-const S9a = (f: number) => dolly([5.0, D0 + 2.6, 39.5], [4.4, D0 + 1.4, 49], pushK(f, 1322, 0.002), { fov: 48 });
-const S9b = (f: number) => dolly([0, D0 + 2.0, 44.5], [3.8, D0 + 1.3, 49.0], pushK(f, 1345, 0.0012), { fov: 56 });
+const S9a = (f: number) => dolly([5.2, D0 + 2.6, 38.0], [3.2, D0 + 1.4, 49], pushK(f, 1322, 0.002), { fov: 48 }); // A4 R5 rev2: (3.5,39.5) bikin FG lantern OUT (-0.79) — gate FG hard FAIL. Lantern (5.42,42.46) + rack (5.6,49.9) + tepi-barat ban SEMUA butuh kamera timur (cx>=~5) dari selatan; dari timur, cakram roda-barat gerobak menutupi tepi ban (oTy 100% di cx 5.5/lebar 0.5 — dgn lebar gate 1.0 jadi 68%/vis 0.32). Kompromi: (5.2,38.0) look 3.2 — lantern 0.04 IN (gate f1325), rack 0.07 IN, tepi-ban 0.15 dgn oTy CLEAR, G UTUH 0.53, D UTUH 0.24, CART 16% (minimum dgn lantern+rack IN — gerobak TIDAK BISA 0% selama rack IN dari selatan: roda-barat selalu ~2 derajat di barat rack; 33% R4 -> 16%). Dolly 1.5 m selatan di jalan yg sama (z 39.5 -> 38.0).
+const S9b = (f: number) => dolly([0.5, D0 + 2.0, 43.5], [4.2, D0 + 1.3, 49.0], pushK(f, 1345, 0.0012), { fov: 60 }); // A4 R5: pos (0,44.5) -> (0.5,43.5), look 3.8 -> 4.2, fov 56 -> 60 — SELURUH BAN DI FRAME: W(5.15) 0.27 / E(6.05) 0.13 / peak 0.20, G UTUH 0.42, Dunlop UTUH 0.49, CART 0%, lebar ban 22%. Goodyear S9b pindah (4.1,48.3) + press ke sidewall (5.05,D0+0.78,48.32) — lihat cast.ts. Gap tangan-blob 0.067 sx (batas rig stand(); grid 385 kombinasi: tak ada yang lolos gate + tangan-di-blob — lihat PROGRES-A4.md).
 const S9c = (f: number) => dolly([4.0, D0 + 1.75, 47.0], [4.6, D0 + 1.55, 49.5], pushK(f, 1390, 0.002), { fov: 32 }); // A2: CU wajah Dunlop (26% frame)
 const S9d = (f: number) => dolly([1.0, D0 + 1.9, 49.0], [3.1, D0 + 1.2, 52.4], pushK(f, 1445, 0.002), { fov: 36 });
 const S9e = (f: number) => dolly([0.8, D0 + 1.7, 47.8], [0.8, D0 + 1.45, 53.2], pushK(f, 1507, 0.0015), { fov: 44 });

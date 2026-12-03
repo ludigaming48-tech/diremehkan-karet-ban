@@ -128,8 +128,18 @@ export class World {
     // ---- B4 (R3 grove) helpers — defined up here because the tree loops they dress live in the
     // field-dressing section below (before the B3 helpers). leafVarMat is RELOCATED from its B3
     // definition (was line ~813, used only by variedTree) so both sites share one definition.
-    const leafVarMat = (v: number) => lam("leafVar" + v, () => ({ map: leafVarHD(v), emissive: "#1d3010", emissiveIntensity: 0.4 }));
-    const leafRimMat = lam("leafRimR4", () => ({ color: "#4a6b2f", emissive: "#2a4517", emissiveIntensity: 0.6 })); // R4: was #2e4423 near-black olive — the shade side of every canopy fell to grey-black in R3 (f61/f241). Mid olive-green + a green emissive floor (twoTone keeps emissive: it only patches the lights chunks) so the dark side stays GREEN, never grey-black.
+    // R5 §8 #1b — ROOT CAUSE sisi-bawah abu-biru (dihitung dari lights.ts + shade.ts, firsthand f61/f241):
+    // day lift (0.05,0.06,0.11) BIRU dan ditambah DATAR ke semua sisi gelap; untuk albedo hijau gelap
+    // (#42582c) suku alb x shadeCol x skyK hanya ~(0.013,0.023,0.009) — lift 2-5x LEBIH BESAR, jadi
+    // B>G>R = abu-biru. Emissive B5 #1d3010 @0.4 hanya menambah ~(0.004,0.012,0.002): 5-10x terlalu
+    // lemah untuk menutup lift itu. Perbaikan (tanpa sentuh lights.ts/shade.ts/build.ts): material
+    // daun dibangun langsung via twoTone(..., liftK=0) — lift biru HILANG TOTAL pada daun — + lantai
+    // emissive hijau #2e5c17 @0.55, sehingga sisi gelap = hijau gelap (sRGB ~(0.2,0.35,0.15)), bukan
+    // abu-biru. Sisi terang tidak berubah (sunTerm=1 mematikan lift juga di sana). Risiko: kanopi
+    // malam ikut membawa lantai emissive ini (bukan hitam-biru) — cek frame malam bila ada.
+    const leafVarMats = [0, 1, 2].map((v) => twoTone(new THREE.MeshLambertMaterial({ map: leafVarHD(v), emissive: "#2e5c17", emissiveIntensity: 0.55 }), 0));
+    const leafVarMat = (v: number) => leafVarMats[((v % 3) + 3) % 3];
+    const leafRimMat = twoTone(new THREE.MeshLambertMaterial({ color: "#4a6b2f", emissive: "#2a4517", emissiveIntensity: 0.6 }), 0); // R5: liftK=0 juga — backing B4/bukan massa gelap lagi, melainkan hijau (dipakai dressTree baris jauh)
     const unitLobe = new THREE.SphereGeometry(1, 14, 10);
     const hh2 = (n: number) => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); };
     /** R4 (was B4): break the identical-lollipop silhouette — 3 lobes SPREAD WIDE (one high, one
@@ -156,6 +166,62 @@ export class World {
         lobe.castShadow = true; lobe.receiveShadow = true; o.add(lobe);
       }
     };
+    const barkMatB3 = lam("barkB3", () => ({ color: "#8f5d3b" }));
+    // ---- R5 §8 #1a — groveTree: the FUNDAMENTAL rebuild. B4 (rim) + B5 (2-cluster layout) hit a
+    // ceiling on 5-big-lobe geometry (strict 0.55% -> 0.56% over two rounds): big smooth balls have
+    // almost no internal edges, and the kit canopy behind them is one blue-grey mass. Every hero
+    // tree is now built ENTIRELY from custom parts (NO kit clone behind it, so no blue-lifted kit
+    // canopy can show through): trunk + 3 visible branches + 12-15 SMALL lobes (r 0.05-0.11h) in
+    // 3 CLUSTERS, with REAL SKY GAPS between clusters AND between lobes (the gaps show sky, not a
+    // backing ball — there is NO rim backing anywhere in this builder). 3 forms by seed (round /
+    // tall / cone) x 3 leaf hues = no two hero trees alike; height varies dramatically per tree
+    // (h x 0.65-1.35). Positions (x,z) are UNCHANGED from the kit trees they replace, so BG
+    // landmarks + sightlines do not move. Lobes use leafVarMat (R5: liftK=0 + green emissive).
+    // Defined up here (like dressTree) because the field-dressing loops below call it before the
+    // grove section runs; dj() is resolved at CALL time (first call is after dj is defined).
+    const groveTree = (x: number, z: number, h0: number, v: number, wide: number, seed: number, y = D0) => {
+      const h = h0 * (0.65 + 0.7 * dj(seed + 1)); // dramatic height variation: 0.65-1.35x
+      const g = new THREE.Group();
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.022 * h, 0.04 * h, 0.5 * h, 8), barkMatB3);
+      trunk.position.y = 0.25 * h; trunk.castShadow = true; g.add(trunk);
+      const form = ((seed % 3) + 3) % 3; // 0 round (side clusters), 1 tall (stacked tiers), 2 cone (stacked, shrinking)
+      const clusters: [number, number, number][] = form === 0
+        ? [[-0.3, 0.66, 0.02], [0.3, 0.62, -0.02], [0, 0.88, 0]]
+        : form === 1
+          ? [[-0.06, 0.52, 0], [0.05, 0.7, 0.02], [-0.02, 0.9, -0.02]]
+          : [[0, 0.56, 0], [0, 0.72, 0], [0, 0.88, 0]];
+      const spreads = form === 0 ? [0.16, 0.16, 0.12] : form === 1 ? [0.1, 0.1, 0.08] : [0.2, 0.14, 0.08];
+      for (const [cx, cy, cz] of clusters) { // visible branches: trunk top -> each cluster centre
+        const br = new THREE.Mesh(beamBetween(V(0, 0.46 * h, 0), V(cx * h, cy * h, cz * h), 0.028 * h), barkMatB3);
+        br.castShadow = true; g.add(br);
+      }
+      for (let ci = 0; ci < 3; ci++) {
+        const [cx, cy, cz] = clusters[ci], sp = spreads[ci];
+        const n = 4 + ((seed + ci) % 2); // 4-5 lobes per cluster -> 12-15 per tree
+        for (let k = 0; k < n; k++) {
+          const a = dj(seed * 7 + ci * 13 + k * 3) * Math.PI * 2;
+          const off = sp * (0.3 + 0.7 * dj(seed * 3 + ci + k * 11));
+          const rr = (0.05 + 0.06 * dj(seed * 11 + ci * 5 + k * 7)) * h; // small lobes: 0.05-0.11h
+          const lobe = new THREE.Mesh(unitLobe, leafVarMat(v));
+          lobe.position.set((cx + Math.cos(a) * off) * h * wide, (cy + (dj(seed + ci * 7 + k) - 0.5) * 0.08) * h, (cz + Math.sin(a) * off) * h * wide * 0.95);
+          lobe.scale.set(rr, rr * 0.88, rr * 0.95);
+          lobe.castShadow = true; lobe.receiveShadow = true; g.add(lobe);
+        }
+      }
+      g.position.set(x, y, z); g.rotation.y = dj(seed) * 6; R.add(g);
+    };
+    // R5 §8 #1b (bushes): kit VEG bushes share the blue-lift leafMat — the foreground bush in
+    // f1686 is half grey-blue. dressBush adds 4 small GREEN (liftK=0) lobes on the kit bush so
+    // its visible surface is mostly the fixed material. Call sites = the kit bushes' own spots.
+    const dressBush = (x: number, z: number, v: number, seed: number) => {
+      for (let k = 0; k < 4; k++) {
+        const a = dj(seed * 5 + k * 3) * Math.PI * 2, rr = 0.22 + dj(seed + k * 7) * 0.13;
+        const lobe = new THREE.Mesh(unitLobe, leafVarMat(v));
+        lobe.position.set(x + Math.cos(a) * 0.3, D0 + 0.35 + dj(seed * 3 + k) * 0.4, z + Math.sin(a) * 0.3);
+        lobe.scale.set(rr, rr * 0.85, rr * 0.9);
+        lobe.castShadow = true; lobe.receiveShadow = true; R.add(lobe);
+      }
+    };
     // ---- sky + light ----
     // sky: 5 colour stops by elevation (textures.md 5.2 #5 + depth.md 2/6.5), written as tone-map-inverted linear values
     this.skyMat = new THREE.ShaderMaterial({
@@ -168,12 +234,14 @@ export class World {
           c = mix(c, c2, smoothstep(e.x, e.y, el));
           c = mix(c, c3, smoothstep(e.y, e.z, el));
           c = mix(c, c4, smoothstep(e.z, e.w, el));
-          // R4: the 5 stops are close blues and read as ONE flat blue in the S1 frame (R3 f61/f241).
-          // Exaggerate the gradient with the stops themselves (palette-relative, so day/golden/night
-          // all keep their own colours): low elevations toward the pale horizon stop, high toward
-          // the deep zenith stop. The S1 sky band (el ~5-30 deg) now runs pale -> deep, not one blue.
-          c = mix(c, c0, (1.0 - smoothstep(0.0, e.y, el)) * 0.45);
-          c = mix(c, c4, smoothstep(e.y, e.w, el) * 0.45);
+          // R5 (was R4 x0.45): the 5 stops are close blues and STILL read as one flat blue across
+          // the S1 sky band (el ~5-30 deg) in R4 f61/f241 — the stops only span ~15% lightness.
+          // Steepen HARD with the stops themselves (palette-relative, so day/golden/night all keep
+          // their own colours): low elevations toward the pale horizon stop (x0.8), high toward the
+          // deep zenith stop (x0.75). The S1 band now runs pale horizon -> mid blue -> deep blue
+          // across the frame, not one blue. Night keeps its own dark stops (steeper dark gradient).
+          c = mix(c, c0, (1.0 - smoothstep(0.0, e.y, el)) * 0.8);
+          c = mix(c, c4, smoothstep(e.y, e.w, el) * 0.75);
           gl_FragColor = vec4(c, 1.0); }`,
       side: THREE.BackSide, depthWrite: false, fog: false,
     });
@@ -305,35 +373,27 @@ export class World {
       o.rotation.y = (i * 7 + j * 3) % 6;
       this.fieldBushes.push(o); R.add(o);
     }
-    for (const [x, z] of [[152, 94], [164, 94], [176, 94], [188, 94], [200, 94], [144, 46], [208, 46]] as const) {
-      const o = kitClone(kit, "tree_cone", 6);
-      if (!o) continue;
-      o.position.set(x, D0, z); R.add(o); // trees, not potato plants: they stay in shot 9 (was: hid with the bushes)
-    }
+    // R5: kit tree_cone -> groveTree (cone form): the stacked-disc kit cones read as blue-grey
+    // pancakes in S1 (f61 left edge). Same positions/heights, no kit clone behind.
+    const coneRow: [number, number][] = [[152, 94], [164, 94], [176, 94], [188, 94], [200, 94], [144, 46], [208, 46]];
+    coneRow.forEach(([x, z], i) => groveTree(x, z, 6, i % 3, 0.9, 3 * i + 2)); // seed%3==2 -> cone form; trees, not potato plants: they stay in shot 9
     // ---- field dressing (realism pass, Dec 2026): the 27 s frame was empty flat green + lollipops. Deterministic
     // jitter so every render matches. Hedgerow trees/bushes stay in shot 9 (only the potato bushes are looted).
     const dj = (n: number) => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); };
     // cypress row along the field's east edge (frames the S6 wide) — B3: height spread widened
     // (5-7.5 -> 5-9.5) + narrow x/z scale so no two cypresses share a silhouette.
-    for (let k = 0; k < 6; k++) {
-      const o = kitClone(kit, "tree_cone", 5 + dj(k + 40) * 4.5);
-      if (!o) continue;
-      o.position.set(214 + dj(k + 9) * 2, D0, 50 + k * 8); o.rotation.y = dj(k + 21) * 6;
-      o.scale.set(0.85, 1, 0.85); R.add(o);
-    }
+    // R5: cypress row -> groveTree (cone form, same positions/heights): kit cones read blue-grey
+    // in S1's right edge (f61). Narrow wide 0.85 keeps the cypress silhouette.
+    for (let k = 0; k < 6; k++) groveTree(214 + dj(k + 9) * 2, 50 + k * 8, 5 + dj(k + 40) * 4.5, k % 3, 0.85, 3 * k + 2);
     // oak variety cluster north of the field (breaks the identical-lollipop row) — B3: the v2 row
     // was STILL lollipop-identical because kitClone's VEG seed is (name, height): same name + same
     // round height = the SAME lobe layout, only yawed. Now every tree gets a NON-ROUND height
     // (new seed = new lobe layout) + a per-tree width (wide/flat vs tall/narrow canopy).
-    for (const [nm, x, z, h, wide] of [["tree_oak", 140, 104, 8.2, 1.15], ["tree_detailed", 156, 108, 9.4, 0.9],
-      ["tree_fat", 172, 104, 7.1, 1.25], ["tree_oak", 196, 108, 8.8, 1.0], ["tree_detailed", 210, 102, 7.4, 1.2],
-      ["tree_oak", 228, 106, 9.6, 0.95]] as const) {
-      const o = kitClone(kit, nm as string, h as number);
-      if (!o) continue;
-      o.position.set(x as number, D0, z as number); o.rotation.y = dj(x as number) * 6;
-      o.scale.set(wide as number, 1, (wide as number) * 0.95); R.add(o);
-      dressTree(o, h as number, (x as number) + (z as number)); // B4: asymmetric lobes + dark rim (no more clones)
-    }
+    // R5: oak variety cluster -> groveTree (same positions/heights/widths, no kit clone behind):
+    // the v2 row was still lollipop-identical + blue-grey in S1's background.
+    for (const [x, z, h, wide, seed] of [[140, 104, 8.2, 1.15, 601], [156, 108, 9.4, 0.9, 602],
+      [172, 104, 7.1, 1.25, 603], [196, 108, 8.8, 1.0, 604], [210, 102, 7.4, 1.2, 605],
+      [228, 106, 9.6, 0.95, 606]] as const) groveTree(x as number, z as number, h as number, (seed as number) % 3, wide as number, seed as number);
     // dense dark treeline closing the east + north horizons (Aisne photo: a solid dark tree wall at the horizon,
     // not empty pale hills) — cypress + oak alternating, tall — B3: heights 8/9+dj*3 -> 7.3/9.2+dj*4
     // + per-tree width so the wall is ragged, not a picket fence.
@@ -344,11 +404,8 @@ export class World {
       const w = 0.85 + dj(k + 7) * 0.4; o.scale.set(w, 1, w); R.add(o);
       dressTree(o, (k % 2 ? 7.3 : 9.2) + dj(k + 100) * 4, k + 100, k % 2 === 0); // B4: ragged wall, not a picket fence
     }
-    for (let k = 0; k < 5; k++) {
-      const o = kitClone(kit, "tree_cone", 8 + dj(k + 200) * 2);
-      if (!o) continue;
-      o.position.set(155 + k * 11, D0, 122 + dj(k + 77) * 3); o.rotation.y = dj(k + 31) * 6; R.add(o);
-    }
+    // R5: north row -> groveTree (cone form, same positions/heights).
+    for (let k = 0; k < 5; k++) groveTree(155 + k * 11, 122 + dj(k + 77) * 3, 8 + dj(k + 200) * 2, k % 3, 0.9, 3 * k + 2);
     // hedgerow bushes along the fence + field corners
     for (const [nm, x, z, h] of [["plant_bushDetailed", 147, 52, 1.3], ["plant_bushLarge", 147, 70, 1.5], ["plant_bush", 147, 88, 1.2],
       ["plant_bushDetailed", 212, 50, 1.4], ["plant_bushLarge", 212, 92, 1.6], ["plant_bush", 148, 98, 1.3], ["plant_bushDetailed", 206, 100, 1.2]] as const) {
@@ -564,6 +621,12 @@ export class World {
     // (facade x=6), west puts the bed between the SW cameras and the subjects, rotating 90 deg
     // swallows the lantern (5.5,46) + banner (5.95,46). The fxWheel card (cast.ts, (6.5,47.5))
     // does NOT move — it stays the S8a/S8b wheel subject, 0.5 m north of the bed's north face.
+    // R5 §8 #4 (B6 probe, proj-a.mjs copies in /tmp, cz 43.5-47.5): 44.9 is the ONLY all-gates-pass
+    // position — south cz<=44.5 FAILS the f1200 S8a cart gate (OUT x=-0.04, required) and does NOT
+    // shrink the S9a sliver (box interval 32-33% at EVERY cz); north cz>=45.5 FAILS 2-4 gates
+    // (wheel f1320/f1325 OCCLUDED 100% by the bed) and the S9b slab returns (29% at 47.5). The
+    // S9a sliver is a CAMERA framing matter (A4), not a cart move. Cart STAYS at (6.5, D0, 44.9).
+    // f1320 wheel visible stays 0.34 m (margin 0.04 m — see PROGRES-B6.md).
     const cart = kitClone(kit, "cart", 1.6);
     if (cart) { cart.position.set(6.5, D0, 44.9); R.add(cart); }
 
@@ -891,12 +954,13 @@ export class World {
       if (bush) { bush.position.set(x as number, D0, z as number); bush.rotation.y = dj(x as number) * 6; R.add(bush); }
     }
     // trees + bushes on the north hill face (background of S1/S10): y from hillY(), never below D0
-    for (const [nm, x, z, h] of [["tree_oak", 95, 258, 10], ["tree_detailed", 150, 250, 11], ["tree_cone", 205, 255, 9],
-      ["tree_oak", 255, 262, 10], ["tree_fat", 60, 268, 9]] as const) {
+    // R5: hill-face trees -> groveTree TALL (h 13-17 m: at 200 m + ~55% fog, the old 9-11 m kit
+    // trees were sub-reading specks). Same positions, y from hillY() so they sit ON the slope.
+    for (const [x, z, h, seed] of [[95, 258, 13, 701], [150, 250, 16, 702], [205, 255, 15, 703],
+      [255, 262, 17, 704], [60, 268, 14, 705]] as const) {
       const y = hillY(x as number, z as number);
       if (y < D0) continue;
-      const tr = kitClone(kit, nm as string, h as number);
-      if (tr) { tr.position.set(x as number, y, z as number); tr.rotation.y = dj(x as number + z as number) * 6; R.add(tr); }
+      groveTree(x as number, z as number, h as number, (seed as number) % 3, 1.0, seed as number, y);
     }
     for (const [nm, x, z, h] of [["plant_bushDetailed", 120, 252, 1.5], ["plant_bushLarge", 180, 246, 1.6],
       ["plant_bush", 225, 258, 1.4]] as const) {
@@ -913,52 +977,11 @@ export class World {
     // wider (17 m) but still NE-bound; hill trees at x 150-220 are INVISIBLE from every grove camera
     // (B2's slope trees only show at x >= ~240) — the visible hill is its SE foot/flank (x 235-290).
     // Helpers: haystack (strawHD cone + rope bands), woodpile (3-2-1 log pyramid, cut ends face SW =
-    // all grove cameras), basket (wicker + amber rubber lumps), variedTree (trunk + 4-6 lobes in ONE
-    // leafVarHD hue per tree — deep olive / yellow-green / warm gold-olive). NOTE: leafVarMat now
+    // all grove cameras), basket (wicker + amber rubber lumps), groveTree (R5: trunk + branches +
+    // 12-15 small lobes, 3 forms x 3 hues — replaces variedTree). NOTE: groveTree/dressBush now
+    // live at the top of the constructor (next to dressTree — the field-dressing loops below call
+    // them before this section runs, so they must be initialised first). NOTE: leafVarMat now
     // lives at the top of the constructor (B4 relocation — the B3 definition here is removed).
-    const barkMatB3 = lam("barkB3", () => ({ color: "#8f5d3b" }));
-    const variedTree = (x: number, z: number, h: number, v: number, wide: number, seed: number) => {
-      const g = new THREE.Group();
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.022 * h, 0.04 * h, 0.48 * h, 8), barkMatB3);
-      trunk.position.y = 0.24 * h; trunk.castShadow = true; g.add(trunk);
-      // R4 §8 #1 (was B4 #2a): B4's 3 layouts still read as ONE ball from S1 — the lobes all sit
-      // within 0.3h of each other and overlap into a single mass. Now each layout is 2 CLUSTERS
-      // with a SKY GAP between them (a slit ~0.15-0.25h wide, bridged low by one centre lobe so the
-      // tree still reads as one tree), heights varying per cluster, the largest lobe FIRST in each
-      // layout, and 2 VISIBLE BRANCHES from the trunk top to the cluster centres (the trunk + the
-      // branches show through the gap — structure, not a lollipop). Rim backing only on lobe 0,
-      // smaller + greener (leafRimR4), never the near-black B4 crescent on every lobe.
-      const LAYOUTS: [number, number, number, number][][] = [
-        // wide-flat, west-tall / east-low split (sky slit at the top, bridged low)
-        [[0.3, 0.54, 0.03, 0.21], [-0.36, 0.66, 0.04, 0.19], [-0.22, 0.82, -0.05, 0.13], [0.42, 0.68, -0.05, 0.12], [0, 0.5, 0.1, 0.15]],
-        // tall-narrow, TWO TIERS (lower y 0.50, upper y 0.88 — a 0.06h sky slit between the tiers)
-        [[0.02, 0.5, 0.02, 0.2], [-0.18, 0.52, 0.06, 0.17], [0.16, 0.54, -0.05, 0.16], [0.02, 0.88, 0, 0.18], [-0.12, 0.96, -0.03, 0.11]],
-        // lean-east split (west-low / east-tall, sky slit at y ~0.6, bridged low + top)
-        [[0.24, 0.72, 0.05, 0.21], [-0.3, 0.5, 0, 0.17], [0.36, 0.56, -0.05, 0.13], [0.06, 0.86, 0, 0.12], [0, 0.52, 0.08, 0.14]],
-      ];
-      const lobes = LAYOUTS[seed % 3];
-      // visible branches: trunk top -> the two main cluster centres (lobes[0] + lobes[1])
-      for (const ci of [0, 1]) {
-        const [bx, by, bz] = lobes[ci];
-        const br = new THREE.Mesh(beamBetween(V(0, 0.44 * h, 0), V(bx * h, by * h, bz * h), 0.03 * h), barkMatB3);
-        br.castShadow = true; g.add(br);
-      }
-      for (let i = 0; i < lobes.length; i++) {
-        const [dx, dy, dz, rr] = lobes[i];
-        const lx = dx * h + (dj(seed + i * 3) - 0.5) * 0.1 * h, ly = dy * h, lz = dz * h + (dj(seed + i * 7) - 0.5) * 0.1 * h;
-        if (i === 0) { // rim backing ONLY on the largest lobe (was: on the 2 largest, near-black)
-          const back = new THREE.Mesh(new THREE.SphereGeometry(rr * h * 1.0, 14, 10), leafRimMat);
-          back.position.set(lx - 0.06 * rr * h, ly - 0.02 * rr * h, lz - 0.06 * rr * h);
-          back.scale.set(wide, 0.88, wide * 0.95);
-          back.castShadow = true; g.add(back);
-        }
-        const lobe = new THREE.Mesh(new THREE.SphereGeometry(rr * h, 14, 10), leafVarMat(v));
-        lobe.position.set(lx, ly, lz);
-        lobe.scale.set(wide, 0.88, wide * 0.95);
-        lobe.castShadow = true; lobe.receiveShadow = true; g.add(lobe);
-      }
-      g.position.set(x, D0, z); g.rotation.y = dj(seed) * 6; R.add(g);
-    };
     const haystack = (x: number, z: number, h: number) => {
       const g = new THREE.Group();
       const cone = new THREE.Mesh(new THREE.ConeGeometry(h * 0.55, h, 14), lam("hay", () => ({ map: strawHD() })));
@@ -1022,33 +1045,29 @@ export class World {
     crate(188.5, 71.5, 0.7); barrel(189.8, 72.3, 0.3, 0.8);
     // grove tree row 2 (mid-background x 184-214, z 86-99): A/D/E in S1a+S1b+S10a+S10b+S10c,
     // B at the S1 left edge, C/F S10-only. Non-round heights (new VEG seeds) + widths.
-    for (const [nm, x, z, h, wide] of [["tree_oak", 188, 88, 9.5, 1.15], ["tree_detailed", 198, 86, 7.2, 0.9],
-      ["tree_fat", 208, 90, 11.2, 1.2], ["tree_oak", 192, 96, 6.5, 1.0], ["tree_detailed", 204, 97, 8.4, 1.25],
-      ["tree_cone", 214, 88, 12.3, 0.85], ["tree_cone", 184, 92, 10.5, 0.85]] as const) {
-      const o = kitClone(kit, nm as string, h as number);
-      if (!o) continue;
-      o.position.set(x as number, D0, z as number); o.rotation.y = dj(x as number + z as number) * 6;
-      o.scale.set(wide as number, 1, (wide as number) * 0.95); R.add(o);
-      dressTree(o, h as number, (x as number) + (z as number), nm === "tree_cone"); // B4: asymmetric lobes + rim
-    }
+    // R5: grove tree row 2 (mid-background x 184-214, z 86-99) -> groveTree, same positions/heights/
+    // widths. These are the big balls dominating f61/f241/f1701 — now 12-15 small lobes each with
+    // real sky gaps + green shade sides.
+    for (const [x, z, h, wide, seed] of [[188, 88, 9.5, 1.15, 801], [198, 86, 7.2, 0.9, 802],
+      [208, 90, 11.2, 1.2, 803], [192, 96, 6.5, 1.0, 804], [204, 97, 8.4, 1.25, 805],
+      [214, 88, 12.3, 0.85, 806], [184, 92, 10.5, 0.85, 807]] as const)
+      groveTree(x as number, z as number, h as number, (seed as number) % 3, wide as number, seed as number);
     // hero trees (leafVarHD canopies, 3 hues) interleaved with the v2 oak cluster (z 102-108):
     // (200,103) deep olive, (214,109) yellow-green, (232,100) warm gold-olive — all in S1/S10 frames.
-    variedTree(200, 103, 11.2, 0, 1.15, 501);
-    variedTree(214, 109, 9.1, 1, 0.95, 502);
-    variedTree(232, 100, 12.4, 2, 1.1, 503);
+    groveTree(200, 103, 11.2, 0, 1.15, 501);
+    groveTree(214, 109, 9.1, 1, 0.95, 502);
+    groveTree(232, 100, 12.4, 2, 1.1, 503);
     // hill SE flank + foot (the ONLY hill band the grove cameras see — slope trees at x 150-220 are
     // out of every S1/S10 frame; verified): slope trees via hillY(), foot trees/bushes at D0 where the
     // hill formula is out of range (hillOrGround). Also visible as the hill band in S8b (f1259).
     const hillOrGround = (x: number, z: number) => { const y = hillY(x, z); return y < D0 ? D0 : y; };
-    for (const [nm, x, z, h] of [["tree_oak", 240, 262, 10.2], ["tree_detailed", 235, 260, 11.4]] as const) {
-      const tr = kitClone(kit, nm as string, h as number);
-      if (tr) { tr.position.set(x as number, hillOrGround(x as number, z as number), z as number); tr.rotation.y = dj(x as number) * 6; R.add(tr); dressTree(tr, h as number, (x as number) + (z as number)); } // B4
-    }
-    for (const [nm, x, z, h] of [["tree_oak", 250, 248, 9.3], ["tree_detailed", 270, 262, 11.2],
-      ["tree_oak", 285, 255, 10.1], ["tree_cone", 260, 250, 8.6]] as const) {
-      const tr = kitClone(kit, nm as string, h as number);
-      if (tr) { tr.position.set(x as number, hillOrGround(x as number, z as number), z as number); tr.rotation.y = dj(x as number + z as number) * 6; R.add(tr); dressTree(tr, h as number, (x as number) + (z as number), nm === "tree_cone"); } // B4
-    }
+    // R5: hill SE flank + foot -> groveTree TALL (h 14-16 m, y = hillOrGround): the only hill band
+    // the grove cameras see — the old 9-11 m kit trees were invisible at 200 m + fog.
+    for (const [x, z, h, seed] of [[240, 262, 15, 901], [235, 260, 16, 902]] as const)
+      groveTree(x as number, z as number, h as number, (seed as number) % 3, 1.0, seed as number, hillOrGround(x as number, z as number));
+    for (const [x, z, h, seed] of [[250, 248, 14, 903], [270, 262, 15, 904],
+      [285, 255, 14, 905], [260, 250, 16, 906]] as const)
+      groveTree(x as number, z as number, h as number, (seed as number) % 3, 1.0, seed as number, hillOrGround(x as number, z as number));
     for (const [nm, x, z, h] of [["plant_bushDetailed", 245, 262, 1.5], ["plant_bushLarge", 265, 252, 1.4],
       ["plant_bush", 275, 258, 1.6]] as const) {
       const hb = kitClone(kit, nm as string, h as number);
@@ -1067,6 +1086,9 @@ export class World {
         rock.position.set(x, gy, z); rock.scale.y = 0.78; rock.castShadow = true; R.add(rock);
       };
       rimRock(248, 258, 0.9); rimRock(262, 252, 1.2); rimRock(278, 258, 0.7); rimRock(190, 82, 0.5); rimRock(196, 74, 0.4);
+      // R5 §8 #1e — BIG boulders (r 2-3 m): the B4 rocks (0.7-1.2 m) are ~5 px at 200 m + fog.
+      // These read as boulders from the grove/street cameras (~25-35 px). Same rimRock builder.
+      rimRock(250, 256, 2.2); rimRock(268, 254, 2.8); rimRock(282, 256, 2.0); rimRock(150, 252, 2.4);
       const fposts: [number, number][] = [[242, 256], [252, 254], [262, 252], [272, 254], [282, 256]];
       for (const [px, pz] of fposts) {
         const gy = hillOrGround(px, pz);
@@ -1082,6 +1104,18 @@ export class World {
           const rail = new THREE.Mesh(beamBetween(ra, rb, 0.06), M.wood);
           rail.castShadow = true; R.add(rail);
         }
+      }
+    }
+    // R5 §8 #1e — hedgerow LINE along the hill foot (x 235-290, z ~246): a fence of 1 m posts is
+    // invisible at 200 m; a continuous dark-green hedge band (~1.5 m tall, ~55 m long) reads as a
+    // LINE across the pale slope from every grove/street camera. y from hillOrGround so the band
+    // follows the foot contour (the foot itself is at D0 — the slope rises north of z~250).
+    {
+      const hedgeMat = lam("hillHedgeR5", () => ({ color: "#33502a" }));
+      for (let x = 235; x <= 290; x += 2.2) {
+        const z = 246 + dj(x * 3) * 3, gy = hillOrGround(x, z);
+        const seg = new THREE.Mesh(boxGeo(V(x - 1.3, gy - 0.1, z - 0.5), V(x + 1.3, gy + 1.4 + dj(x * 7) * 0.4, z + 0.5), 0), hedgeMat);
+        seg.castShadow = true; seg.receiveShadow = true; R.add(seg);
       }
     }
     // extra tufts/flowers/bush along the S1 sightline extension NE of the group (the only ground
@@ -1116,6 +1150,36 @@ export class World {
       pm.scale.set(1 + dj(i * 3 + 1) * 0.5, 0.7 + dj(i * 5 + 2) * 0.5, 1);
       pm.position.set(px, D0 + 0.03, pz); pm.receiveShadow = true; R.add(pm);
     }
+    // R5 §8 #1d — BIG NEAR patches (B5's z 78-86 patches were too far/small to read from S1:
+    // f1686's mid-field is still one flat pale-green plane). 8 patches, r 2.5-4.5 m (5-9 m
+    // across), at z 62-80 — the S1/S10 corridor's near/mid strip, CLOSE to the cameras — with
+    // STRONG colour contrast (dark chocolate vs pale lime vs ochre). y D0+0.045 (above B5's
+    // +0.03, so overlaps resolve cleanly, no z-fight). Positions avoid the characters (179,70 /
+    // 181.6,70.6), the melt puddles (180.6,71 / 182.2,69.6 / 183,70.8) and the rubber lumps
+    // (182,72 / 184.5,79.5 / 189.5,74.5). Flat — nothing can occlude a subject.
+    const nearPatchCols = ["#4a3220", "#a8b878", "#c9a45a", "#6b7a3e"];
+    for (const [px, pz, pr, ci] of [[173, 73, 3.5, 0], [182, 64, 3.0, 3], [190, 70, 3.0, 2], [196, 76, 4.5, 0],
+      [168, 74, 3.5, 2], [206, 68, 3.5, 1], [186, 78, 4.0, 0], [176, 80, 3.0, 1]] as const) {
+      const pm = new THREE.Mesh(new THREE.CircleGeometry(pr as number, 14), lam("fieldPatchR5_" + (ci as number) + "_" + (px as number), () => ({ color: nearPatchCols[(ci as number) % nearPatchCols.length] })));
+      pm.rotation.x = -Math.PI / 2; pm.rotation.z = dj((px as number) * 3 + (pz as number)) * 6;
+      pm.scale.set(1.15, 0.8, 1);
+      pm.position.set(px as number, D0 + 0.045, pz as number); pm.receiveShadow = true; R.add(pm);
+    }
+    // R5 §8 #1d — big tufts + bushes in the same near strip (scale 1.7-2.0, not the 1.0-1.2
+    // of B2/B5): vertical accents the S1 cameras actually resolve at 10-20 m.
+    for (const [nm, x, z, s] of [["grass_large", 174, 68, 1.9], ["grass_large", 198, 72, 1.7], ["grass", 210, 76, 2.0]] as const) {
+      const tuft = kitClone(kit, nm as string, s as number);
+      if (tuft) { tuft.position.set(x as number, D0, z as number); tuft.rotation.y = dj(x as number + z as number) * 6; R.add(tuft); }
+    }
+    for (const [x, z, v, seed] of [[170, 78, 1, 11], [212, 72, 2, 12]] as const) {
+      const gb = kitClone(kit, "plant_bushLarge", 1.8);
+      if (gb) { gb.position.set(x as number, D0, z as number); gb.rotation.y = dj(x as number) * 6; R.add(gb); }
+      dressBush(x as number, z as number, v as number, seed as number);
+    }
+    // R5 §8 #1b — dress the S1-visible kit bushes green (their kit leafMat is blue-lifted).
+    for (const [x, z, v] of [[168, 72, 0], [192, 70, 1], [180, 80, 2], [190, 78, 0], [172, 83, 1], [204, 86, 2],
+      [147, 52, 0], [147, 70, 1], [147, 88, 2], [212, 50, 0], [212, 92, 1], [148, 98, 2], [206, 100, 0]] as const)
+      dressBush(x as number, z as number, v as number, (x as number) + (z as number));
     for (const [nm, x, z, s] of [["grass_large", 176, 80, 1.3], ["grass", 192, 81, 1.1], ["grass_large", 200, 79, 1.2],
       ["grass", 208, 83, 1.0], ["grass_large", 178, 84, 1.2], ["grass", 196, 85, 1.0], ["grass_large", 212, 80, 1.1]] as const) {
       const tuft = kitClone(kit, nm as string, s as number);
